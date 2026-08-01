@@ -1,0 +1,30 @@
+{
+  "trained_at": "2026-04-22 22:21",
+  "split_sizes": {
+    "train": 2696,
+    "validate": 2928,
+    "test": 2920
+  },
+  "baseline": {
+    "best_iteration": 87,
+    "best_val_mae": 2.5374,
+    "val_mae_at_intervals": {
+      "0": 4.4779,
+      "87": 2.5374,
+      "100": 2.5395
+    }
+  },
+  "optuna": {
+    "best_trial_number": 42,
+    "best_val_mae": 2.5233,
+    "best_params": {
+      "max_depth": 4,
+      "learning_rate": 0.026604,
+      "subsample": 0.784708,
+      "colsample_bytree": 0.778599,
+      "min_child_weight": 23,
+      "reg_alpha": 0.020822,
+      "reg_lambda": 0.001668
+    }
+  }
+}

@@ -1,0 +1,322 @@
+{% extends 'navbar.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Historical Demand Trends — Dragon Stock</title>
+  {% block css %}
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f1eb;--surface:#fff;--surface2:#f9f6f1;
+      --border:#e4ddd3;--border2:#cec6bb;
+      --gold:#b8811a;--gold-dim:#c9973a;--gold-bg:#fdf3df;
+      --red:#c0392b;--red-bg:#fdf0ee;
+      --green:#1e8a4c;--green-bg:#edf7f1;
+      --blue:#1a6fab;--blue-bg:#edf4fb;
+      --text:#1c1814;--muted:#7a6f62;
+      --head:'GFS Didot',serif;--mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:0.8rem;line-height:1.6}
+
+    .pg{padding:2rem 2.8rem 5rem;max-width:1300px;margin:0 auto}
+
+    /* ── Back nav ── */
+    .back-nav{display:flex;align-items:center;gap:.6rem;margin-bottom:1.6rem;animation:up .3s ease both}
+    .back-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.38rem .85rem;border-radius:7px;font-family:var(--mono);font-size:.72rem;color:var(--muted);border:1px solid var(--border);background:var(--surface);text-decoration:none;transition:border-color .15s,color .15s,background .15s}
+    .back-btn:hover{border-color:var(--border2);color:var(--text);background:var(--surface2)}
+    .bc{display:flex;align-items:center;gap:.45rem;font-size:.72rem;color:var(--muted)}
+    .bc-sep{opacity:.4}
+    .bc-link{color:var(--muted);text-decoration:none}
+    .bc-link:hover{color:var(--text)}
+    .bc-current{color:var(--text);font-weight:500}
+
+    /* ── Header ── */
+    .pg-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:1.8rem;padding-bottom:1.1rem;border-bottom:1.5px solid var(--border);animation:up .35s ease both}
+    .page-title{font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--text);line-height:1}
+    .page-sub{font-size:.65rem;color:var(--muted);margin-top:.3rem;letter-spacing:.04em}
+    .model-badge{display:inline-flex;align-items:center;gap:.45rem;background:var(--blue-bg);border:1px solid rgba(26,111,171,.25);border-radius:20px;padding:.28rem .9rem;font-size:.65rem;color:var(--blue)}
+
+    /* ── Charts grid ── */
+    .charts-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:1.2rem}
+    @media(max-width:900px){.charts-grid{grid-template-columns:1fr}}
+
+    /* ── Chart card ── */
+    .chart-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.4rem 1.5rem;animation:up .4s ease both}
+    .chart-card.top-dish{border-color:rgba(184,129,26,.4);box-shadow:0 0 0 1px rgba(184,129,26,.15)}
+    .card-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:1rem}
+    .card-name{font-family:var(--head);font-size:1rem;font-weight:700;color:var(--text);line-height:1.2}
+    .card-sub{font-size:.62rem;color:var(--muted);margin-top:.25rem}
+    .top-badge{display:inline-block;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,129,26,.3);border-radius:4px;font-size:.6rem;padding:.18rem .55rem;letter-spacing:.06em;font-weight:500;white-space:nowrap;line-height:1.2}
+
+    /* ── Stat pills ── */
+    .stat-row{display:flex;gap:.6rem;margin-bottom:1rem}
+    .stat{flex:1;background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:.55rem .7rem;text-align:center}
+    .stat-val{font-family:var(--head);font-size:1.1rem;font-weight:700;color:var(--text);line-height:1}
+    .stat-lbl{font-size:.58rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-top:.2rem}
+
+    /* ── Chart canvas ── */
+    .chart-wrap{position:relative;height:200px;width:100%}
+    .chart-wrap canvas{position:absolute;inset:0}
+
+    /* ── Date range bar ── */
+    .range-bar{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1.4rem;animation:up .38s ease both}
+    .preset-group{display:flex;gap:.35rem}
+    .preset-btn{padding:.3rem .7rem;border-radius:6px;font-family:var(--mono);font-size:.7rem;color:var(--muted);border:1px solid var(--border);background:transparent;cursor:pointer;transition:all .12s}
+    .preset-btn:hover{border-color:var(--border2);color:var(--text)}
+    .preset-btn.active{background:var(--gold-bg);border-color:rgba(184,129,26,.45);color:var(--gold);font-weight:500}
+    .range-sep{color:var(--border2);font-size:.8rem}
+    .range-inputs{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+    .range-label{font-size:.65rem;color:var(--muted);white-space:nowrap}
+    .range-input{padding:.28rem .55rem;border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:.7rem;color:var(--text);background:var(--surface2);cursor:pointer}
+    .range-input:focus{outline:none;border-color:var(--gold)}
+    .apply-btn{padding:.3rem .85rem;border-radius:6px;font-family:var(--mono);font-size:.7rem;color:#fff;background:var(--gold);border:none;cursor:pointer;transition:background .12s}
+    .apply-btn:hover{background:var(--gold-dim)}
+    .range-info{font-size:.65rem;color:var(--muted)}
+
+    @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+  {% endblock css %}
+</head>
+{% block content %}
+<div class="pg">
+
+  <!-- ── Back navigation ── -->
+  <div class="back-nav">
+    <a href="/demand" class="back-btn">← Back</a>
+    <div class="bc">
+      <a href="/demand" class="bc-link">Demand Forecast</a>
+      <span class="bc-sep">›</span>
+      <span class="bc-current">Historical Demand Trends</span>
+    </div>
+  </div>
+
+  <!-- ── Page header ── -->
+  <div class="pg-head">
+    <div>
+      <div class="page-title">Historical Demand Trends</div>
+      <div class="page-sub">Actual portions sold · {{ start }} to {{ end }} · all tracked dishes</div>
+    </div>
+    <div class="model-badge">{{ trend_series | length }} dishes tracked</div>
+  </div>
+
+  <!-- ── Date range selector ── -->
+  <form method="GET" action="/demand/trends" class="range-bar" id="rangeForm">
+    <div class="preset-group">
+      <button type="button" class="preset-btn" data-days="7">7d</button>
+      <button type="button" class="preset-btn" data-days="30">30d</button>
+      <button type="button" class="preset-btn" data-days="90">90d</button>
+      <button type="button" class="preset-btn" data-days="365">1y</button>
+      <button type="button" class="preset-btn" data-days="all">All</button>
+    </div>
+    <span class="range-sep">|</span>
+    <div class="range-inputs">
+      <span class="range-label">From</span>
+      <input type="date" name="start" class="range-input" id="startInput"
+             value="{{ start }}" min="{{ min_date }}" max="{{ max_date }}">
+      <span class="range-label">to</span>
+      <input type="date" name="end" class="range-input" id="endInput"
+             value="{{ end }}" min="{{ min_date }}" max="{{ max_date }}">
+      <button type="submit" class="apply-btn">Apply</button>
+    </div>
+  </form>
+
+  <!-- ── Charts grid ── -->
+  {% if trend_series %}
+  <div class="charts-grid">
+    {% for t in trend_series %}
+    <div class="chart-card {{ 'top-dish' if loop.first else '' }}">
+
+      <div class="card-head">
+        <div>
+          <div class="card-name">{{ t.name }}</div>
+          <div class="card-sub">
+            {% if loop.first %}Highest demand dish · {% endif %}Actual portions sold · {{ start }} to {{ end }}
+          </div>
+        </div>
+        {% if loop.first %}<span class="top-badge">★ Highest Demand</span>{% endif %}
+      </div>
+
+      <!-- Stat pills: computed in JS, populated via data attributes -->
+      <div class="stat-row" id="stats-{{ loop.index0 }}">
+        <div class="stat"><div class="stat-val" id="s-total-{{ loop.index0 }}">—</div><div class="stat-lbl">Total</div></div>
+        <div class="stat"><div class="stat-val" id="s-avg-{{ loop.index0 }}">—</div><div class="stat-lbl">Daily Avg</div></div>
+        <div class="stat"><div class="stat-val" id="s-peak-{{ loop.index0 }}">—</div><div class="stat-lbl">Peak Day</div></div>
+        <div class="stat"><div class="stat-val" id="s-low-{{ loop.index0 }}">—</div><div class="stat-lbl">Lowest Day</div></div>
+      </div>
+
+      <div class="chart-wrap">
+        <canvas id="chart-{{ loop.index0 }}"></canvas>
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <div style="text-align:center;padding:3rem;color:var(--muted);font-size:.85rem">
+    No historical trend data available. Ensure the FastAPI backend is running on port 8000.
+  </div>
+  {% endif %}
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  var fc = {{ fc_json | safe }};
+  var trends = fc.trend_series || [];
+  var palette = ['#b8811a','#1a6fab','#1e8a4c','#c0392b','#7c3aed','#0891b2','#be185d','#d97706'];
+
+  // ── Preset button wiring ──
+  var maxDate    = '{{ max_date }}';
+  var minDate    = '{{ min_date }}';
+  var startInput = document.getElementById('startInput');
+  var endInput   = document.getElementById('endInput');
+
+  function fmtDate(d) {
+    return d.toISOString().slice(0, 10);
+  }
+
+  document.querySelectorAll('.preset-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var days = btn.getAttribute('data-days');
+      var end  = new Date(maxDate);
+      var start;
+      if (days === 'all') {
+        start = new Date(minDate);
+      } else {
+        start = new Date(end);
+        start.setDate(start.getDate() - (parseInt(days) - 1));
+      }
+      startInput.value = fmtDate(start);
+      endInput.value   = fmtDate(end);
+      document.getElementById('rangeForm').submit();
+    });
+  });
+
+  // Highlight active preset
+  (function() {
+    var s = new Date(startInput.value);
+    var e = new Date(endInput.value);
+    var diffDays = Math.round((e - s) / 86400000) + 1;
+    var eIsMax   = endInput.value === maxDate;
+    var sIsMin   = startInput.value === minDate;
+    document.querySelectorAll('.preset-btn').forEach(function(btn) {
+      var d = btn.getAttribute('data-days');
+      if (d === 'all' && sIsMin && eIsMax) btn.classList.add('active');
+      else if (d !== 'all' && eIsMax && diffDays === parseInt(d)) btn.classList.add('active');
+    });
+  })();
+
+  trends.forEach(function(t, i) {
+    if (!t.data || !t.data.length) return;
+
+    var color  = palette[i % palette.length];
+    var labels = t.labels && t.labels.length ? t.labels : t.data.map(function(_, j) { return 'Day ' + (j + 1); });
+
+    /* stats */
+    var total = t.data.reduce(function(a, b) { return a + b; }, 0);
+    var avg   = Math.round(total / t.data.length);
+    var peak  = Math.max.apply(null, t.data);
+    var low   = Math.min.apply(null, t.data);
+
+    var elTotal = document.getElementById('s-total-' + i);
+    var elAvg   = document.getElementById('s-avg-' + i);
+    var elPeak  = document.getElementById('s-peak-' + i);
+    var elLow   = document.getElementById('s-low-' + i);
+    if (elTotal) elTotal.textContent = total;
+    if (elAvg)   elAvg.textContent   = avg;
+    if (elPeak)  elPeak.textContent  = peak;
+    if (elLow)   elLow.textContent   = low;
+
+    /* chart */
+    var canvas = document.getElementById('chart-' + i);
+    if (!canvas) return;
+
+    new Chart(canvas, {
+      type: 'bar',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            type: 'bar',
+            label: 'Portions sold',
+            data: t.data,
+            backgroundColor: color + '44',
+            borderColor: color,
+            borderWidth: 1.5,
+            borderRadius: 5,
+            order: 2,
+          },
+          {
+            type: 'line',
+            label: 'Trend line',
+            data: t.data,
+            borderColor: color,
+            borderWidth: 2.5,
+            pointRadius: 4,
+            pointBackgroundColor: '#fff',
+            pointBorderColor: color,
+            pointBorderWidth: 2,
+            fill: false,
+            tension: 0.4,
+            order: 1,
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        devicePixelRatio: 1,
+        animation: { duration: 500, easing: 'easeOutQuart' },
+        plugins: {
+          legend: {
+            display: true,
+            position: 'top',
+            labels: {
+              font: { size: 10, family: "'GFS Didot', monospace" },
+              color: '#7a6f62',
+              boxWidth: 12,
+              padding: 12,
+            }
+          },
+          tooltip: {
+            backgroundColor: '#1c1814',
+            titleFont: { size: 11, family: "'GFS Didot', serif" },
+            bodyFont: { size: 10, family: "'GFS Didot', monospace" },
+            padding: 10,
+            callbacks: {
+              title: function(items) { return items[0].label; },
+              label: function(ctx) {
+                return '  ' + ctx.dataset.label + ': ' + ctx.parsed.y + ' portions';
+              }
+            }
+          }
+        },
+        scales: {
+          x: {
+            grid: { display: false },
+            ticks: {
+              font: { size: 10 }, color: '#7a6f62',
+              maxTicksLimit: 12,
+              maxRotation: labels.length > 14 ? 45 : 0,
+              minRotation: labels.length > 14 ? 45 : 0,
+            }
+          },
+          y: {
+            grid: { color: '#e4ddd3', lineWidth: 1 },
+            ticks: { font: { size: 10 }, color: '#7a6f62', stepSize: 5 },
+            beginAtZero: true,
+            title: { display: true, text: 'Portions sold', font: { size: 10 }, color: '#7a6f62' }
+          }
+        }
+      }
+    });
+  });
+})();
+</script>
+{% endblock content %}
+</html>

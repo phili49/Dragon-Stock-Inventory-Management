@@ -1,0 +1,948 @@
+{% extends 'navbar.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Inventory — Dragon Stock</title>
+  {% block css %}
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f1eb;--surface:#fff;--surface2:#f9f6f1;
+      --border:#e4ddd3;--border2:#cec6bb;
+      --gold:#b8811a;--gold-dim:#c9973a;--gold-bg:#fdf3df;
+      --red:#c0392b;--red-bg:#fdf0ee;
+      --green:#1e8a4c;--green-bg:#edf7f1;
+      --blue:#1a6fab;--blue-bg:#edf4fb;
+      --text:#1c1814;--muted:#7a6f62;
+      --head:'GFS Didot',serif;--mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:0.8rem;line-height:1.6}
+
+    .inv{padding:2rem 2.2rem 5rem;max-width:1480px;margin:0 auto}
+
+    /* ── Page header ── */
+    .inv-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:1.8rem;padding-bottom:1.1rem;border-bottom:1.5px solid var(--border);animation:up .35s ease both}
+    .page-title{font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--text);line-height:1}
+    .page-sub{font-size:.65rem;color:var(--muted);margin-top:.3rem;letter-spacing:.04em}
+    .head-actions{display:flex;gap:.6rem}
+
+    /* ── Buttons ── */
+    .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;border-radius:8px;font-family:var(--mono);font-size:.75rem;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:background .15s,border-color .15s;text-decoration:none}
+    .btn:hover{background:var(--surface2);border-color:var(--border2)}
+    .btn-gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+    .btn-gold:hover{background:#a0711a;border-color:#a0711a;color:#fff}
+
+    /* ── Stock alert pills (sidebar) ── */
+    .stock-alerts{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin-top:1rem;padding-top:.9rem;border-top:1px solid var(--border)}
+    .alert-pill{border-radius:8px;padding:.65rem .85rem;text-align:center}
+    .alert-pill.crit{background:var(--red-bg);border:1px solid rgba(192,57,43,.2)}
+    .alert-pill.low{background:var(--gold-bg);border:1px solid rgba(184,129,26,.2)}
+    .alert-pill-val{font-family:var(--head);font-size:1.5rem;font-weight:700;line-height:1}
+    .alert-pill.crit .alert-pill-val{color:var(--red)}
+    .alert-pill.low  .alert-pill-val{color:var(--gold)}
+    .alert-pill-label{font-size:.58rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-top:.25rem}
+
+    /* ── Main grid: 2 stacks (left: inventory+recent, right: order+weekly) ── */
+    .inv-layout{display:grid;grid-template-columns:1fr clamp(260px,28%,340px);gap:1rem;margin-bottom:1rem;align-items:start}
+    .inv-col{display:flex;flex-direction:column;gap:1rem;min-width:0}
+
+    /* ── Panel ── */
+    .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.4rem 1.5rem;animation:up .35s ease both}
+    .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem}
+    .pt{font-family:var(--head);font-size:.88rem;font-weight:700;color:var(--text)}
+    .pt-sub{font-size:.63rem;color:var(--muted);margin-top:.1rem}
+    .pl{font-size:.65rem;color:var(--gold-dim);text-decoration:none;transition:color .15s;cursor:pointer;background:none;border:none;font-family:var(--mono)}
+    .pl:hover{color:var(--gold)}
+
+    /* ── Inventory table ── */
+    .inv-table{width:100%;border-collapse:collapse}
+    .inv-table thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding-bottom:.75rem;text-align:left;border-bottom:1.5px solid var(--border);white-space:nowrap}
+    .inv-table thead th:last-child{text-align:right}
+    .inv-table tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+    .inv-table tbody tr:last-child{border-bottom:none}
+    .inv-table tbody tr:hover{background:var(--surface2)}
+    .inv-table td{padding:.8rem .4rem;vertical-align:middle}
+    .inv-table td:last-child{text-align:right}
+
+    .ing-name{font-size:.95rem;font-weight:500;color:var(--text)}
+    .ing-id{font-size:.76rem;color:var(--muted)}
+
+    .stock-bar-wrap{display:flex;align-items:center;gap:.6rem;min-width:100px}
+    .stock-track{flex:1;height:7px;background:var(--surface2);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+    .stock-fill{height:100%;border-radius:3px;width:0;transition:width 1s cubic-bezier(.22,1,.36,1)}
+    .stock-fill.ok{background:var(--green)}.stock-fill.low{background:var(--gold)}.stock-fill.crit{background:var(--red)}
+    .stock-num{font-size:.88rem;color:var(--muted);white-space:nowrap;min-width:60px;text-align:right}
+
+    .status-pill{display:inline-block;padding:.22rem .7rem;border-radius:4px;font-size:.72rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;line-height:1.2}
+    .status-pill.ok{background:var(--green-bg);color:var(--green)}
+    .status-pill.low{background:var(--gold-bg);color:var(--gold)}
+    .status-pill.crit{background:var(--red-bg);color:var(--red)}
+
+    .action-btn{background:none;border:1px solid var(--border);border-radius:5px;padding:.3rem .75rem;font-size:.78rem;font-family:var(--mono);color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
+    .action-btn:hover{border-color:var(--gold);color:var(--gold);background:var(--gold-bg)}
+
+    /* ── Order plan sidebar ── */
+    .order-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.85rem 1rem;margin-bottom:.65rem;transition:border-color .18s,box-shadow .18s}
+    .order-card:hover{border-color:var(--border2);box-shadow:0 2px 10px rgba(0,0,0,.05)}
+    .oc-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:.3rem}
+    .oc-name{font-size:.76rem;font-weight:500;color:var(--text)}
+    .oc-qty{font-family:var(--head);font-size:1.2rem;font-weight:700;color:var(--gold);white-space:nowrap}
+    .oc-unit{font-size:.62rem;color:var(--muted);margin-left:.2rem}
+    .oc-costs{display:flex;gap:1rem;font-size:.64rem;color:var(--muted);margin-bottom:.4rem}
+    .oc-costs .ow{color:var(--red)}.oc-costs .un{color:var(--blue)}
+    .oc-bar-track{height:3px;background:var(--border);border-radius:2px;overflow:hidden}
+    .oc-bar-fill{height:100%;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--gold));width:0;transition:width 1s cubic-bezier(.22,1,.36,1)}
+    .oc-cr{font-size:.6rem;color:var(--muted);margin-top:.3rem}
+
+    /* ── Weekly stock chart ── */
+    #weekCanvas{width:100%;height:150px;display:block}
+
+    /* ── Transaction log ── */
+    .txn-table{width:100%;border-collapse:collapse}
+    .txn-table thead th{font-size:.6rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding-bottom:.65rem;text-align:left;border-bottom:1.5px solid var(--border);white-space:nowrap}
+    .txn-table tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+    .txn-table tbody tr:last-child{border-bottom:none}
+    .txn-table tbody tr:hover{background:var(--surface2)}
+    .txn-table td{padding:.58rem .4rem;vertical-align:middle;font-size:.72rem}
+    .badge{display:inline-block;padding:.2rem .55rem;border-radius:3px;font-size:.6rem;font-weight:500;letter-spacing:.07em;text-transform:uppercase;line-height:1.2}
+    .badge.IN{background:var(--green-bg);color:var(--green)}
+    .badge.OUT{background:var(--blue-bg);color:var(--blue)}
+    .badge.WASTE{background:var(--red-bg);color:var(--red)}
+    .badge.ADJUST{background:var(--gold-bg);color:var(--gold)}
+
+    /* ── Detail list (view-details modal) ── */
+    .detail-list{display:grid;grid-template-columns:auto 1fr;gap:.55rem 1rem;margin-bottom:.4rem}
+    .detail-list dt{font-size:.6rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);align-self:center}
+    .detail-list dd{font-size:.8rem;color:var(--text);word-break:break-word}
+
+    /* ── Modals ── */
+    .modal-bg{display:none;position:fixed;inset:0;background:rgba(28,24,20,.45);backdrop-filter:blur(3px);z-index:200;align-items:center;justify-content:center}
+    .modal-bg.open{display:flex}
+    .modal{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:1.8rem 2rem;width:100%;max-width:420px;box-shadow:0 8px 40px rgba(0,0,0,.12);animation:up .25s ease both}
+    .modal-title{font-family:var(--head);font-size:1rem;font-weight:700;margin-bottom:1.2rem;color:var(--text)}
+    .mfield{margin-bottom:.9rem}
+    .mfield label{display:block;font-size:.63rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.35rem}
+    .mfield input,.mfield select{width:100%;padding:.55rem .75rem;background:var(--surface2);border:1px solid var(--border);border-radius:7px;font-family:var(--mono);font-size:.78rem;color:var(--text);outline:none;transition:border-color .15s}
+    .mfield input:focus,.mfield select:focus{border-color:var(--gold)}
+    .mfield input::placeholder{color:var(--muted)}
+    .mfield-row{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+    .modal-actions{display:flex;gap:.6rem;justify-content:flex-end;margin-top:1.3rem}
+    .btn-sm{padding:.42rem .85rem;font-size:.72rem}
+
+    @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:1100px){.inv-layout{grid-template-columns:1fr}}
+    @media(max-width:720px){.inv{padding:1.2rem 1rem 4rem}.kpi-row{grid-template-columns:1fr 1fr}}
+
+    /* ── Scenario Simulator ── */
+    .sim-fab{position:fixed;bottom:1.4rem;right:1.4rem;z-index:90;background:var(--gold);color:#fff;border:none;border-radius:28px;padding:.85rem 1.3rem;font-family:var(--head);font-size:.9rem;font-weight:700;letter-spacing:.02em;box-shadow:0 4px 18px rgba(184,129,26,.35);cursor:pointer;transition:transform .2s,box-shadow .2s}
+    .sim-fab:hover{transform:translateY(-2px);box-shadow:0 6px 22px rgba(184,129,26,.45)}
+    .sim-fab::before{content:"⚗  "}
+
+    .sim-panel{position:fixed;bottom:1.4rem;right:1.4rem;z-index:100;width:360px;max-height:calc(100vh - 3rem);background:var(--surface);border:1px solid var(--border2);border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.18);display:none;flex-direction:column;overflow:hidden;animation:slideUp .28s cubic-bezier(.22,1,.36,1)}
+    .sim-panel.open{display:flex}
+    @keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+    .sim-head{display:flex;align-items:center;justify-content:space-between;padding:1rem 1.2rem;border-bottom:1px solid var(--border);background:var(--surface2);cursor:move;user-select:none}
+    .sim-head.dragging{cursor:grabbing}
+    .sim-head .t{font-family:var(--head);font-size:1rem;font-weight:700;color:var(--text)}
+    .sim-head .sub{font-size:.68rem;color:var(--muted);margin-top:.15rem;letter-spacing:.04em;text-transform:uppercase}
+    .sim-close{background:none;border:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:.3rem;line-height:1}
+    .sim-close:hover{color:var(--text)}
+
+    .sim-body{padding:1rem 1.2rem;overflow-y:auto;display:flex;flex-direction:column;gap:.9rem}
+    .sim-row{display:flex;flex-direction:column;gap:.35rem}
+    .sim-row .lbl{font-size:.72rem;color:var(--muted);letter-spacing:.05em;text-transform:uppercase;display:flex;justify-content:space-between}
+    .sim-row .lbl .val{color:var(--gold);font-family:var(--mono);text-transform:none;letter-spacing:0}
+    .sim-row select,.sim-row input[type="range"]{width:100%;padding:.45rem .6rem;font-family:var(--mono);font-size:.82rem;border:1px solid var(--border);border-radius:5px;background:var(--surface2);color:var(--text)}
+    .sim-row input[type="range"]{padding:0;height:24px;accent-color:var(--gold)}
+    .sim-toggles{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+    .sim-toggle{display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;border:1px solid var(--border);border-radius:5px;background:var(--surface2);cursor:pointer;font-size:.76rem;transition:border-color .15s,background .15s}
+    .sim-toggle.on{border-color:var(--gold);background:var(--gold-bg);color:var(--gold)}
+    .sim-toggle .ind{width:10px;height:10px;border-radius:50%;background:var(--border2)}
+    .sim-toggle.on .ind{background:var(--gold)}
+
+    .sim-foot{padding:.85rem 1.2rem;border-top:1px solid var(--border);display:flex;gap:.55rem;background:var(--surface2)}
+    .sim-btn{flex:1;border:none;border-radius:5px;padding:.7rem .9rem;font-family:var(--mono);font-size:.82rem;font-weight:500;cursor:pointer;letter-spacing:.03em;transition:background .15s}
+    .sim-btn.primary{background:var(--gold);color:#fff}
+    .sim-btn.primary:hover{background:#a0701a}
+    .sim-btn.primary:disabled{background:var(--border2);cursor:wait}
+    .sim-btn.ghost{background:var(--surface);color:var(--muted);border:1px solid var(--border)}
+    .sim-btn.ghost:hover{color:var(--text)}
+
+    /* Scenario indicator banner */
+    .sim-active-banner{display:none;align-items:center;gap:.5rem;background:var(--gold-bg);border:1px solid rgba(184,129,26,.3);border-radius:5px;padding:.5rem .75rem;margin-bottom:.75rem;font-size:.72rem;color:var(--gold)}
+    .sim-active-banner.show{display:flex}
+    .sim-active-banner .sim-clear{margin-left:auto;background:none;border:none;color:var(--gold);cursor:pointer;font-size:.7rem;text-decoration:underline}
+
+    /* Diff pills on order cards */
+    .fc-diff{display:inline-block;font-size:.68rem;padding:.08rem .4rem;border-radius:3px;font-weight:500}
+    .fc-diff.up{background:var(--green-bg);color:var(--green)}
+    .fc-diff.down{background:var(--red-bg);color:var(--red)}
+    .fc-diff.same{background:var(--surface2);color:var(--muted)}
+  </style>
+  {% endblock %}
+</head>
+<body>
+{% block content %}
+
+<script>
+  const INV  = {{ inv_json | safe }};
+  const ITEMS = INV.items || [];
+  const WEEKLY = INV.weekly_flow || [];
+  const ORDER_PLAN = INV.order_plan || [];
+</script>
+
+<div class="inv">
+
+  <!-- PAGE HEADER -->
+  <div class="inv-head">
+    <div>
+      <div class="page-title">Inventory</div>
+      <div class="page-sub">All ingredients · current stock levels · next order prediction</div>
+    </div>
+    <div class="head-actions">
+      <button class="btn" onclick="openModal('logModal')">📝 Log Movement</button>
+      <button class="btn btn-gold" onclick="openModal('addModal')">+ Add Ingredient</button>
+    </div>
+  </div>
+
+
+  <!-- 2-col layout: left(inventory + recent) · right(order + weekly) -->
+  <div class="inv-layout">
+
+    <!-- LEFT STACK -->
+    <div class="inv-col">
+      <!-- Current Stock Levels -->
+      <div class="panel" style="animation-delay:.1s;padding:1.4rem 1.5rem 1rem">
+        <div class="ph">
+          <div>
+            <div class="pt">Current Stock Levels</div>
+            <div class="pt-sub">Sorted by criticality — lowest first</div>
+          </div>
+          <span style="font-size:.65rem;color:var(--muted)">{{ total_items }} items</span>
+        </div>
+        <table class="inv-table" id="invTable">
+          <thead>
+            <tr>
+              <th>Ingredient</th>
+              <th>Stock Level</th>
+              <th>Qty / Min</th>
+              <th>Unit Cost</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Recent Movements (compact) -->
+      <div class="panel" style="animation-delay:.25s">
+        <div class="ph">
+          <div class="pt">Recent Movements</div>
+          <button class="pl" onclick="openModal('logModal')">Log new →</button>
+        </div>
+        <table class="txn-table">
+          <thead><tr><th>Ingredient</th><th>Type</th><th>Qty</th><th>Date</th><th></th></tr></thead>
+          <tbody id="txnBody"></tbody>
+        </table>
+      </div>
+
+      <!-- Weekly Stock Flow -->
+      <div class="panel" style="animation-delay:.3s">
+        <div class="ph">
+          <div>
+            <div class="pt">Weekly Stock Flow</div>
+            <div class="pt-sub">Received vs consumed per week</div>
+          </div>
+        </div>
+        <canvas id="weekCanvas"></canvas>
+        <div style="display:flex;gap:1.4rem;margin-top:.8rem;font-size:.64rem;color:var(--muted)">
+          <span><span style="display:inline-block;width:10px;height:3px;background:var(--green);border-radius:2px;vertical-align:middle;margin-right:.35rem"></span>Received</span>
+          <span><span style="display:inline-block;width:10px;height:3px;background:var(--red);border-radius:2px;vertical-align:middle;margin-right:.35rem"></span>Consumed / Wasted</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT STACK (sidebar) -->
+    <div class="inv-col">
+      <!-- Next Order Suggestion -->
+      <div class="panel" style="animation-delay:.15s">
+        <div class="ph">
+          <div>
+            <div class="pt">Next Order Suggestion</div>
+            <div class="pt-sub">Newsvendor model · next 7 days</div>
+          </div>
+          <button class="pl" title="What is the Newsvendor model?" onclick="openModal('newsvendorModal')">⚖ Newsvendor</button>
+        </div>
+        <div class="sim-active-banner" id="simActiveBanner">
+          <span>📊 Showing scenario prediction</span>
+          <button class="sim-clear" id="simClearBanner" type="button">Reset to baseline</button>
+        </div>
+        <div id="orderPlan">
+          <p style="color:var(--muted);font-size:.75rem">Loading order plan…</p>
+        </div>
+        <div class="stock-alerts">
+          <div class="alert-pill crit">
+            <div class="alert-pill-val">{{ critical_count }}</div>
+            <div class="alert-pill-label">Critical Stock</div>
+          </div>
+          <div class="alert-pill low">
+            <div class="alert-pill-val">{{ low_count }}</div>
+            <div class="alert-pill-label">Low Stock</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- ── MODAL: Log stock movement ──────────────────────────────────── -->
+<div class="modal-bg" id="logModal">
+  <div class="modal">
+    <div class="modal-title">Log Stock Movement</div>
+    <form method="POST" action="/inventory/log">
+      <div class="mfield">
+        <label>Ingredient</label>
+        <select name="product_id" required>
+          <option value="" disabled selected>Select ingredient…</option>
+          {% for item in items %}
+          <option value="{{ item.id }}">{{ item.name }} ({{ item.unit }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="mfield-row">
+        <div class="mfield">
+          <label>Movement Type</label>
+          <select name="type" required>
+            <option value="IN">IN — Delivery received</option>
+            <option value="OUT">OUT — Used in kitchen</option>
+            <option value="WASTE">WASTE — Spoilage</option>
+            <option value="ADJUST">ADJUST — Correction</option>
+          </select>
+        </div>
+        <div class="mfield">
+          <label>Quantity</label>
+          <input type="number" name="quantity" step="0.01" min="0.01" placeholder="0.0" required>
+        </div>
+      </div>
+      <div class="mfield">
+        <label>Note (optional)</label>
+        <input type="text" name="note" placeholder="e.g. Weekly delivery from supplier">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" onclick="closeModal('logModal')">Cancel</button>
+        <button type="submit" class="btn btn-gold btn-sm">Save Movement</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+
+<!-- ── MODAL: Add new ingredient ──────────────────────────────────── -->
+<div class="modal-bg" id="addModal">
+  <div class="modal">
+    <div class="modal-title">Add New Ingredient</div>
+    <form method="POST" action="/inventory/add">
+      <div class="mfield">
+        <label>Ingredient Name</label>
+        <input type="text" name="name" placeholder="e.g. Chicken Breast" required>
+      </div>
+      <div class="mfield-row">
+        <div class="mfield">
+          <label>Unit</label>
+          <select name="unit">
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+            <option value="L">L</option>
+            <option value="ml">ml</option>
+            <option value="units">units</option>
+            <option value="packs">packs</option>
+          </select>
+        </div>
+        <div class="mfield">
+          <label>Cost per Unit (£)</label>
+          <input type="number" name="cost_price" step="0.01" min="0" placeholder="0.00" required>
+        </div>
+      </div>
+      <div class="mfield-row">
+        <div class="mfield">
+          <label>Min Stock Threshold</label>
+          <input type="number" name="min_stock" step="0.1" min="0" placeholder="e.g. 5.0" required>
+        </div>
+        <div class="mfield">
+          <label>Opening Quantity</label>
+          <input type="number" name="quantity" step="0.1" min="0" placeholder="e.g. 10.0" required>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" onclick="closeModal('addModal')">Cancel</button>
+        <button type="submit" class="btn btn-gold btn-sm">Add Ingredient</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── MODAL: Edit ingredient ──────────────────────────────────── -->
+<div class="modal-bg" id="editModal">
+  <div class="modal">
+    <div class="modal-title">Edit Ingredient</div>
+    <form method="POST" id="editForm" action="/inventory/update/0">
+      <div class="mfield">
+        <label>Ingredient Name</label>
+        <input type="text" name="name" id="edit_name" required>
+      </div>
+      <div class="mfield-row">
+        <div class="mfield">
+          <label>Unit</label>
+          <select name="unit" id="edit_unit">
+            <option value="kg">kg</option>
+            <option value="g">g</option>
+            <option value="L">L</option>
+            <option value="ml">ml</option>
+            <option value="units">units</option>
+            <option value="packs">packs</option>
+          </select>
+        </div>
+        <div class="mfield">
+          <label>Cost per Unit (£)</label>
+          <input type="number" name="cost_price" id="edit_cost" step="0.01" min="0" required>
+        </div>
+      </div>
+      <div class="mfield-row">
+        <div class="mfield">
+          <label>Min Stock Threshold</label>
+          <input type="number" name="min_stock" id="edit_min" step="0.1" min="0" required>
+        </div>
+        <div class="mfield">
+          <label>Current Quantity</label>
+          <input type="number" name="quantity" id="edit_qty" step="0.1" min="0" required>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" onclick="closeModal('editModal')">Cancel</button>
+        <button type="submit" class="btn btn-gold btn-sm">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── MODAL: Newsvendor model explainer ─────────────────────────── -->
+<div class="modal-bg" id="newsvendorModal">
+  <div class="modal" style="max-width:520px">
+    <div class="modal-title">The Newsvendor Model</div>
+    <p style="font-size:.78rem;color:var(--text);margin-bottom:.9rem;line-height:1.55">
+      The Newsvendor model is a classic decision rule from inventory theory. It answers a
+      single question: <em>how much should we order today, given that tomorrow's demand is
+      uncertain?</em>
+    </p>
+    <p style="font-size:.78rem;color:var(--text);margin-bottom:.9rem;line-height:1.55">
+      Ordering too little means lost sales (an <strong>underage cost</strong>, C<sub>u</sub>).
+      Ordering too much means wasted stock (an <strong>overage cost</strong>, C<sub>o</sub>).
+      The model balances these two risks by computing a <strong>critical ratio</strong>:
+    </p>
+    <div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:.75rem 1rem;margin-bottom:.9rem;text-align:center;font-size:.82rem">
+      Critical ratio = C<sub>u</sub> / (C<sub>u</sub> + C<sub>o</sub>)
+    </div>
+    <p style="font-size:.78rem;color:var(--text);margin-bottom:.9rem;line-height:1.55">
+      The optimal order quantity is the level of stock that meets demand on that same
+      percentage of days. A high critical ratio (e.g. 90%) means stock-outs are expensive
+      relative to waste, so the model orders generously. A lower ratio orders more
+      conservatively.
+    </p>
+    <p style="font-size:.72rem;color:var(--muted);margin-bottom:.3rem;line-height:1.5">
+      Dragon Stock applies this model to each ingredient using your historical sales and
+      waste data to forecast a 7-day demand distribution.
+    </p>
+    <div class="modal-actions">
+      <button type="button" class="btn btn-sm" onclick="closeModal('newsvendorModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── MODAL: View movement details ──────────────────────────────── -->
+<div class="modal-bg" id="detailModal">
+  <div class="modal">
+    <div class="modal-title">Movement Details</div>
+    <dl class="detail-list">
+      <dt>Ingredient</dt><dd id="td_ing">—</dd>
+      <dt>Type</dt><dd id="td_type">—</dd>
+      <dt>Quantity</dt><dd id="td_qty">—</dd>
+      <dt>Note</dt><dd id="td_note">—</dd>
+      <dt>When</dt><dd id="td_when">—</dd>
+      <dt>IP Address</dt><dd id="td_ip" style="font-family:var(--mono)">—</dd>
+    </dl>
+    <div class="modal-actions">
+      <form method="POST" id="td_delete" action="/inventory/transaction/delete/0" style="display:inline"
+        onsubmit="return confirm('Remove this transaction and reverse the stock change?')">
+        <button class="btn btn-sm" type="submit" style="background:var(--red);color:#fff;border-color:var(--red)">Delete</button>
+      </form>
+      <button type="button" class="btn btn-sm" onclick="closeModal('detailModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="deleteModal">
+  <div class="modal">
+    <div class="modal-title">Remove Ingredient</div>
+    <p style="font-size:.8rem;color:var(--muted);margin-bottom:1rem">
+      This permanently removes <strong id="delete_name"></strong> from inventory and the
+      ingredients master. Historical transaction records are kept.
+    </p>
+    <form method="POST" id="deleteForm" action="/inventory/delete/0">
+      <div class="modal-actions">
+        <button type="button" class="btn btn-sm" onclick="closeModal('deleteModal')">Cancel</button>
+        <button type="submit" class="btn btn-sm" style="background:var(--red);color:#fff;border-color:var(--red)">
+          Confirm Delete
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ── SCENARIO SIMULATOR ── -->
+<button id="simFab" class="sim-fab" type="button">Simulate scenario</button>
+
+<div id="simPanel" class="sim-panel" aria-hidden="true">
+  <div class="sim-head">
+    <div>
+      <div class="t">Scenario Simulator</div>
+      <div class="sub">What-if · re-runs Newsvendor</div>
+    </div>
+    <button id="simClose" class="sim-close" type="button" aria-label="Close">✕</button>
+  </div>
+
+  <div class="sim-body">
+    <div class="sim-row">
+      <label class="lbl" for="simWeather">Weather condition</label>
+      <select id="simWeather">
+        <option value="">— default —</option>
+        <option value="0">Cloudy</option>
+        <option value="1">Cold</option>
+        <option value="2">Rainy</option>
+        <option value="3">Sunny</option>
+      </select>
+    </div>
+
+    <div class="sim-row">
+      <label class="lbl" for="simTemp">Temperature <span class="val" id="simTempVal">—</span></label>
+      <input id="simTemp" type="range" min="0" max="30" value="12" step="1">
+    </div>
+
+    <div class="sim-row">
+      <div class="lbl">Event flags</div>
+      <div class="sim-toggles">
+        <div class="sim-toggle" data-key="is_sporting_event"><span>Sporting event</span><span class="ind"></span></div>
+        <div class="sim-toggle" data-key="is_six_nations"><span>Six Nations</span><span class="ind"></span></div>
+        <div class="sim-toggle" data-key="is_cardiff_city_matchday"><span>Cardiff City match</span><span class="ind"></span></div>
+        <div class="sim-toggle" data-key="is_bank_holiday"><span>Bank holiday</span><span class="ind"></span></div>
+        <div class="sim-toggle" data-key="is_school_holiday"><span>School holiday</span><span class="ind"></span></div>
+        <div class="sim-toggle" data-key="is_payday_week"><span>Payday week</span><span class="ind"></span></div>
+        <div class="sim-toggle" data-key="is_student_finance"><span>Student loan week</span><span class="ind"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sim-foot">
+    <button id="simReset" class="sim-btn ghost" type="button">Reset</button>
+    <button id="simRun" class="sim-btn primary" type="button">Run scenario</button>
+  </div>
+</div>
+
+<script>
+/* ── Modals ── */
+function openModal(id){document.getElementById(id).classList.add('open')}
+function closeModal(id){document.getElementById(id).classList.remove('open')}
+document.querySelectorAll('.modal-bg').forEach(m=>m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('open')}));
+
+const fmt = (v,dp=1) => v!=null ? Number(v).toFixed(dp) : '—';
+
+/* ── Inventory table ── */
+(function buildInv(){
+  const body = document.getElementById('invBody');
+  if(!body) return;
+  ITEMS.forEach(item => {
+    const ratio = item.min_stock > 0 ? item.quantity / item.min_stock : 2;
+    const pct   = Math.min(100, Math.round((item.quantity / (item.min_stock * 2.5 || 1)) * 100));
+    const cls   = ratio <= 0 ? 'crit' : ratio < 1 ? 'low' : 'ok';
+    const label = cls === 'crit' ? 'Critical' : cls === 'low' ? 'Low' : 'OK';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>
+        <div class="ing-name">${item.name}</div>
+        <div class="ing-id">${item.unit}</div>
+      </td>
+      <td>
+        <div class="stock-bar-wrap">
+          <div class="stock-track"><div class="stock-fill ${cls}" data-pct="${pct}"></div></div>
+        </div>
+      </td>
+      <td class="stock-num">${fmt(item.quantity, item.unit === 'units' ? 0 : 1)} / ${fmt(item.min_stock, item.unit === 'units' ? 0 : 1)}</td>
+      <td style="font-size:.88rem;color:var(--muted)">£${fmt(item.unit_cost,2)}</td>
+      <td><span class="status-pill ${cls}">${label}</span></td>
+      <td style="display:flex;gap:.3rem">
+        <button class="action-btn" onclick="prefillLog(${item.id}, '${item.name.replace(/'/g,"\\'")}')">Log</button>
+        <button class="action-btn" style="color:var(--blue)" onclick="prefillEdit(${item.id}, '${item.name.replace(/'/g,"\\'")}', '${item.unit}', ${item.quantity}, ${item.min_stock}, ${item.unit_cost})">Edit</button>
+        <button class="action-btn" style="color:var(--red)" onclick="prefillDelete(${item.id}, '${item.name.replace(/'/g,"\\'")}')">Del</button>
+      </td>`;
+    body.appendChild(tr);
+  });
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.stock-fill').forEach(el=>el.style.width=el.dataset.pct+'%');
+  });
+})();
+
+function prefillEdit(id, name, unit, qty, min_stock, cost) {
+  document.getElementById('editForm').action = `/inventory/update/${id}`;
+  document.getElementById('edit_name').value = name;
+  document.getElementById('edit_qty').value = qty;
+  document.getElementById('edit_min').value = min_stock;
+  document.getElementById('edit_cost').value = cost;
+  const unitSel = document.getElementById('edit_unit');
+  if (unitSel) unitSel.value = unit;
+  openModal('editModal');
+}
+
+function prefillDelete(id, name) {
+  document.getElementById('deleteForm').action = `/inventory/delete/${id}`;
+  document.getElementById('delete_name').textContent = name;
+  openModal('deleteModal');
+}
+
+/* Pre-fill log modal from table action button */
+function prefillLog(id, name){
+  const sel = document.querySelector('#logModal select[name="product_id"]');
+  if(sel) sel.value = id;
+  openModal('logModal');
+}
+
+/* ── Order plan ── */
+(function buildOrderPlan(){
+  const container = document.getElementById('orderPlan');
+  if(!container) return;
+  if(!ORDER_PLAN.length){
+    container.innerHTML='<p style="color:var(--muted);font-size:.75rem">No order predictions available — ensure the backend is running.</p>';
+    return;
+  }
+  const maxCost = Math.max(...ORDER_PLAN.map(o => o.estimated_cost || 0));
+  const sorted  = [...ORDER_PLAN].sort((a,b) => (b.estimated_cost||0) - (a.estimated_cost||0));
+  container.innerHTML = '';
+  sorted.forEach(o => {
+    const pct = maxCost ? Math.round(((o.estimated_cost||0)/maxCost)*100) : 50;
+    const cr  = o.critical_ratio ? Math.round(o.critical_ratio * 100) : '—';
+    const div = document.createElement('div');
+    div.className = 'order-card';
+    // Safety buffer % = how much above pure forecast the Newsvendor target_level is.
+    // A higher critical ratio produces a larger buffer.
+    const buffer = (o.forecast_demand > 0)
+      ? `+${Math.round(((o.target_level - o.forecast_demand) / o.forecast_demand) * 100)}%`
+      : '—';
+    const qtyDp = o.unit === 'units' ? 0 : 1;
+    div.innerHTML = `
+      <div class="oc-row">
+        <span class="oc-name">${o.ingredient_name}</span>
+        <span class="oc-qty">${fmt(o.order_qty, qtyDp)}<span class="oc-unit">${o.unit}</span></span>
+      </div>
+      <div class="oc-costs">
+        Cost est: <span class="ow">£${fmt(o.estimated_cost,2)}</span>
+        &ensp;Unit: <span>£${fmt(o.unit_cost,2)}</span>
+      </div>
+      <div class="oc-bar-track"><div class="oc-bar-fill" data-pct="${pct}"></div></div>
+      <div class="oc-cr">Critical ratio: ${cr}% · Buffer: ${buffer} · Forecast: ${fmt(o.forecast_demand, qtyDp)} ${o.unit}</div>`;
+    container.appendChild(div);
+  });
+  requestAnimationFrame(()=>{
+    document.querySelectorAll('.oc-bar-fill').forEach(el=>el.style.width=el.dataset.pct+'%');
+  });
+})();
+
+/* ── Weekly stock flow chart ── */
+(function drawWeekly(){
+  const canvas = document.getElementById('weekCanvas');
+  if(!canvas || !WEEKLY.length) return;
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width  = canvas.offsetWidth  * dpr;
+  canvas.height = canvas.offsetHeight * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  const W = canvas.offsetWidth, H = canvas.offsetHeight;
+  const pad = {top:10, right:10, bottom:28, left:44};
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+  const n = WEEKLY.length;
+  if(n === 0) return;
+
+  const received = WEEKLY.map(w => w.received || 0);
+  const consumed = WEEKLY.map(w => w.consumed || 0);
+  const labels   = WEEKLY.map(w => w.week ? w.week.replace(/^\d{4}-/,'') : '');
+  const maxVal   = Math.max(...received, ...consumed, 1);
+
+  const barW  = cw / n * 0.7;
+  const gap   = cw / n;
+  const yPos  = v => pad.top + (1 - v/maxVal) * ch;
+
+  /* grid */
+  ctx.strokeStyle = 'rgba(0,0,0,.05)'; ctx.lineWidth = 1;
+  for(let g=0;g<=4;g++){
+    const y = pad.top + (g/4)*ch;
+    ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(W-pad.right,y); ctx.stroke();
+  }
+
+  WEEKLY.forEach((w,i) => {
+    const x = pad.left + i*gap + gap/2 - barW/2;
+    const rH = (received[i]/maxVal)*ch;
+    const cH = (consumed[i]/maxVal)*ch;
+    /* received bar */
+    ctx.fillStyle = 'rgba(30,138,76,.7)';
+    ctx.fillRect(x, pad.top + ch - rH, barW/2 - 1, rH);
+    /* consumed bar */
+    ctx.fillStyle = 'rgba(192,57,43,.65)';
+    ctx.fillRect(x + barW/2, pad.top + ch - cH, barW/2 - 1, cH);
+  });
+
+  /* x-axis labels */
+  ctx.font = `9px 'GFS Didot',monospace`;
+  ctx.fillStyle = 'rgba(122,111,98,.7)';
+  ctx.textAlign = 'center';
+  labels.forEach((l,i) => {
+    const x = pad.left + i*gap + gap/2;
+    ctx.fillText(l, x, H - 6);
+  });
+
+  /* y-axis labels */
+  ctx.textAlign = 'right';
+  for(let g=0;g<=4;g++){
+    const v = Math.round((g/4)*maxVal);
+    ctx.fillText(v, pad.left - 4, yPos(v) + 3);
+  }
+})();
+
+/* ── Transaction log ── */
+const TXN_BY_ID = {};
+(function buildTxns(){
+  const body = document.getElementById('txnBody');
+  if(!body) return;
+  const log = INV.recent_log || [];
+  if(!log.length){
+    body.innerHTML='<tr><td colspan="5" style="color:var(--muted);font-size:.75rem;padding:.8rem .4rem">No movements recorded yet.</td></tr>';
+    return;
+  }
+  log.forEach(t => {
+    TXN_BY_ID[t.id] = t;
+    const raw = t.created_at || '';
+    const dt = new Date(raw.endsWith('Z') ? raw : raw.replace(' ', 'T') + 'Z');
+    const dateStr = isNaN(dt) ? t.created_at
+      : dt.toLocaleDateString('en-GB',{day:'numeric',month:'short'});
+    const sign = t.type === 'IN' ? '+' : '-';
+    const col  = t.type === 'IN' ? 'var(--green)' : t.type === 'WASTE' ? 'var(--red)' : 'var(--muted)';
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-size:.73rem;color:var(--text)">${t.name}</td>
+      <td><span class="badge ${t.type}">${t.type}</span></td>
+      <td style="color:${col}">${sign}${fmt(t.quantity,1)} ${t.unit}</td>
+      <td style="font-size:.66rem;color:var(--muted);white-space:nowrap">${dateStr}</td>
+      <td style="text-align:right">
+        <button class="action-btn" onclick="openTxnDetail(${t.id})">View</button>
+      </td>`
+    body.appendChild(tr);
+  });
+})();
+
+function openTxnDetail(id){
+  const t = TXN_BY_ID[id];
+  if(!t) return;
+  const raw = t.created_at || '';
+  const isoStr = raw.endsWith('Z') ? raw : raw.replace(' ', 'T') + 'Z';
+  const dt = new Date(isoStr);
+  const fullTime = isNaN(dt) ? t.created_at : (
+    dt.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) + ' · ' +
+    dt.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',second:'2-digit'})
+  );
+  const sign = t.type === 'IN' ? '+' : '-';
+  document.getElementById('td_ing').textContent  = t.name;
+  document.getElementById('td_type').innerHTML   = `<span class="badge ${t.type}">${t.type}</span>`;
+  document.getElementById('td_qty').textContent  = `${sign}${fmt(t.quantity,2)} ${t.unit || ''}`;
+  document.getElementById('td_note').textContent = t.note || '—';
+  document.getElementById('td_when').textContent = fullTime;
+  document.getElementById('td_ip').textContent   = t.ip_address || '—';
+  document.getElementById('td_delete').action    = `/inventory/transaction/delete/${t.id}`;
+  openModal('detailModal');
+}
+
+/* ── Scenario Simulator ── */
+(function simulator(){
+  const fab       = document.getElementById('simFab');
+  const panel     = document.getElementById('simPanel');
+  const closeBtn  = document.getElementById('simClose');
+  const resetBtn  = document.getElementById('simReset');
+  const runBtn    = document.getElementById('simRun');
+  const weatherEl = document.getElementById('simWeather');
+  const tempEl    = document.getElementById('simTemp');
+  const tempValEl = document.getElementById('simTempVal');
+  const toggles   = document.querySelectorAll('.sim-toggle');
+  const orderPlanEl = document.getElementById('orderPlan');
+  const banner    = document.getElementById('simActiveBanner');
+  const clearBtn  = document.getElementById('simClearBanner');
+
+  if (!fab || !panel || !orderPlanEl) return;
+
+  // Capture the original Flask-rendered order plan on page load so Reset works
+  const baselineOrderPlan = JSON.parse(JSON.stringify(INV.order_plan || []));
+
+  const openPanel  = () => { panel.classList.add('open'); fab.style.display='none'; };
+  const closePanel = () => { panel.classList.remove('open'); fab.style.display=''; };
+
+  fab.addEventListener('click', openPanel);
+  closeBtn.addEventListener('click', closePanel);
+
+  // Draggable panel by header
+  const header = panel.querySelector('.sim-head');
+  let dragging = false, dragOffsetX = 0, dragOffsetY = 0;
+  header.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.sim-close')) return;
+    dragging = true;
+    header.classList.add('dragging');
+    const rect = panel.getBoundingClientRect();
+    dragOffsetX = e.clientX - rect.left;
+    dragOffsetY = e.clientY - rect.top;
+    panel.style.left = rect.left + 'px';
+    panel.style.top  = rect.top  + 'px';
+    panel.style.right  = 'auto';
+    panel.style.bottom = 'auto';
+    e.preventDefault();
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!dragging) return;
+    let x = e.clientX - dragOffsetX, y = e.clientY - dragOffsetY;
+    const maxX = window.innerWidth  - panel.offsetWidth;
+    const maxY = window.innerHeight - panel.offsetHeight;
+    x = Math.max(0, Math.min(x, maxX));
+    y = Math.max(0, Math.min(y, maxY));
+    panel.style.left = x + 'px';
+    panel.style.top  = y + 'px';
+  });
+  document.addEventListener('mouseup', () => {
+    if (dragging) { dragging = false; header.classList.remove('dragging'); }
+  });
+
+  // Slider labels
+  const syncTemp  = () => tempValEl.textContent  = `${tempEl.value}°C`;
+  tempEl.addEventListener('input', syncTemp);
+  syncTemp();
+
+  toggles.forEach(t => t.addEventListener('click', () => t.classList.toggle('on')));
+
+  function reset() {
+    weatherEl.value = '';
+    tempEl.value    = 12;
+    toggles.forEach(t => t.classList.remove('on'));
+    syncTemp();
+    renderOrderPlan(baselineOrderPlan);
+    banner.classList.remove('show');
+  }
+  resetBtn.addEventListener('click', reset);
+  clearBtn.addEventListener('click', reset);
+
+  // Build the scenario overrides dict from UI state. Weather=Rainy/Snowy auto-sets is_raining;
+  // Six Nations toggle auto-sets six_nations_weekend and is_sporting_event.
+  function buildScenario() {
+    const s = {};
+    if (weatherEl.value !== '') {
+      const wc = parseInt(weatherEl.value, 10);
+      s.weather_condition = wc;
+      s.is_raining = (wc === 2) ? 1 : 0;  // 2 = rainy in model encoding
+    }
+    s.temperature_celsius = parseInt(tempEl.value, 10);
+    toggles.forEach(t => {
+      if (t.classList.contains('on')) s[t.dataset.key] = 1;
+    });
+    if (s.is_six_nations === 1) {
+      s.six_nations_weekend = 1;
+      s.is_sporting_event = 1;
+    }
+    return s;
+  }
+
+  async function run() {
+    runBtn.disabled = true;
+    runBtn.textContent = 'Running...';
+    try {
+      const res = await fetch('http://localhost:8000/api/forecast/scenario', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(buildScenario()),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      renderOrderPlan(data.scenario_order_plan || [], baselineOrderPlan);
+      banner.classList.add('show');
+    } catch (err) {
+      alert('Scenario failed: ' + err.message);
+      console.error(err);
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = 'Run scenario';
+    }
+  }
+  runBtn.addEventListener('click', run);
+
+  // Render the order plan with optional diff vs baseline
+  function renderOrderPlan(plan, baseline) {
+    if (!plan.length) {
+      orderPlanEl.innerHTML = '<p style="color:var(--muted);font-size:.75rem">No order recommendations.</p>';
+      return;
+    }
+    const baselineByName = {};
+    (baseline || []).forEach(o => { baselineByName[o.ingredient_name] = o.order_qty; });
+
+    // Sort by estimated cost descending, same as original render
+    const sorted = [...plan].sort((a, b) => (b.estimated_cost || 0) - (a.estimated_cost || 0));
+    const maxCost = Math.max(...sorted.map(o => o.estimated_cost || 0), 1);
+
+    orderPlanEl.innerHTML = '';
+    sorted.forEach(o => {
+      const pct = maxCost ? Math.round(((o.estimated_cost||0)/maxCost)*100) : 50;
+      const cr  = o.critical_ratio ? Math.round(o.critical_ratio * 100) : '—';
+      const baseQty = baseline ? baselineByName[o.ingredient_name] : null;
+      const diff    = (baseQty != null) ? (o.order_qty - baseQty) : null;
+      const diffCls = diff == null ? '' : diff > 0.1 ? 'up' : diff < -0.1 ? 'down' : 'same';
+      const diffTxt = (diff != null && Math.abs(diff) >= 0.1)
+        ? `<span class="fc-diff ${diffCls}" style="margin-left:.4rem">${diff > 0 ? '+' : ''}${diff.toFixed(1)}</span>`
+        : '';
+
+      const div = document.createElement('div');
+      div.className = 'order-card';
+      const qtyDp = o.unit === 'units' ? 0 : 1;
+      // Safety buffer % = how much above pure forecast the Newsvendor target_level is. A higher critical ratio produces a larger buffer.
+      const buffer = (o.forecast_demand > 0)
+        ? `+${Math.round(((o.target_level - o.forecast_demand) / o.forecast_demand) * 100)}%`
+        : '—';
+      div.innerHTML = `
+        <div class="oc-row">
+          <span class="oc-name">${o.ingredient_name} ${diffTxt}</span>
+          <span class="oc-qty">${fmt(o.order_qty, qtyDp)}<span class="oc-unit">${o.unit}</span></span>
+        </div>
+        <div class="oc-costs">
+          Cost est: <span class="ow">£${fmt(o.estimated_cost,2)}</span>
+          &ensp;Unit: <span>£${fmt(o.unit_cost,2)}</span>
+        </div>
+        <div class="oc-bar-track"><div class="oc-bar-fill" data-pct="${pct}"></div></div>
+        <div class="oc-cr">Critical ratio: ${cr}% · Buffer: ${buffer} · Forecast: ${fmt(o.forecast_demand, qtyDp)} ${o.unit}</div>`;
+      orderPlanEl.appendChild(div);
+    });
+    requestAnimationFrame(()=>{
+      document.querySelectorAll('.oc-bar-fill').forEach(el=>el.style.width=el.dataset.pct+'%');
+    });
+  }
+})();
+</script>
+
+{% endblock %}
+</body>
+</html>

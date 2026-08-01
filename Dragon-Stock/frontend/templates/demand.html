@@ -1,0 +1,636 @@
+{% extends 'navbar.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Demand Forecast — Dragon Stock</title>
+  {% block css %}
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f1eb;--surface:#fff;--surface2:#f9f6f1;
+      --border:#e4ddd3;--border2:#cec6bb;
+      --gold:#b8811a;--gold-dim:#c9973a;--gold-bg:#fdf3df;
+      --red:#c0392b;--red-bg:#fdf0ee;
+      --green:#1e8a4c;--green-bg:#edf7f1;
+      --blue:#1a6fab;--blue-bg:#edf4fb;
+      --text:#1c1814;--muted:#7a6f62;
+      --head:'GFS Didot',serif;--mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:0.8rem;line-height:1.6}
+
+    .dm{padding:2rem 2.2rem 5rem;max-width:1480px;margin:0 auto}
+
+    /* ── Header ── */
+    .dm-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:1.8rem;padding-bottom:1.1rem;border-bottom:1.5px solid var(--border);animation:up .35s ease both}
+    .page-title{font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--text);line-height:1}
+    .page-sub{font-size:.65rem;color:var(--muted);margin-top:.3rem;letter-spacing:.04em}
+    .model-badge{display:inline-flex;align-items:center;gap:.45rem;background:var(--blue-bg);border:1px solid rgba(26,111,171,.25);border-radius:20px;padding:.28rem .9rem;font-size:.65rem;color:var(--blue);letter-spacing:.06em}
+    .model-dot{width:6px;height:6px;border-radius:50%;background:var(--blue);animation:blink 2.5s infinite}
+    .btn-retrain{display:inline-flex;align-items:center;gap:.4rem;padding:.28rem.9rem;border-radius:20px;font-size:.65rem;font-family:var(--mono);cursor:pointer;background:var(--gold-bg);border:10x solid rgba(184,129,26,.35);transition:background .15s, border-color .15s;letter-spacing:.06em}
+    .btn-retrain:hover:not(:disabled){background:#fce9c0;border-color:var(--gold)}
+    .btn-retrain:disabled{opacity:.55;cursor:not-allowed}
+
+    @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+
+    /* ── KPI row ── */
+    .kpi-row{display:grid;grid-template-columns:repeat(5,1fr);gap:.85rem;margin-bottom:1.4rem}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.15rem 1.25rem 1rem;position:relative;overflow:hidden;animation:up .4s ease both;transition:box-shadow .2s,transform .2s;cursor:default}
+    .kpi:hover{box-shadow:0 4px 18px rgba(0,0,0,.07);transform:translateY(-2px)}
+    .kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;background:var(--kpi-c,var(--gold))}
+    .kpi-label{font-size:.61rem;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin-bottom:.5rem}
+    .kpi-val{font-family:var(--head);font-size:1.8rem;font-weight:700;line-height:1;color:var(--kpi-c,var(--text));margin-bottom:.35rem}
+    .kpi-note{font-size:.67rem;color:var(--muted)}
+
+    /* ── Surge banner ── */
+    .surge-banner{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;background:var(--gold-bg);border:1px solid rgba(184,129,26,.3);border-left:3px solid var(--gold);border-radius:8px;padding:.85rem 1.2rem;margin-bottom:1.4rem;animation:up .4s .05s ease both}
+    .surge-banner.hidden{display:none}
+    .surge-lbl{font-family:var(--head);font-size:.9rem;font-weight:700;color:var(--gold);white-space:nowrap}
+    .surge-pills{display:flex;gap:.5rem;flex-wrap:wrap}
+    .surge-pill{background:rgba(184,129,26,.12);border:1px solid rgba(184,129,26,.3);border-radius:4px;padding:.15rem .55rem;font-size:.68rem;color:var(--gold)}
+
+    /* ── Grid layouts ── */
+    .grid-main{display:grid;grid-template-columns:1fr clamp(280px,30%,360px);gap:1rem;margin-bottom:1rem}
+    .grid-bottom{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+
+    /* ── Panel ── */
+    .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.4rem 1.5rem;animation:up .4s ease both}
+    .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.1rem}
+    .pt{font-family:var(--head);font-size:.88rem;font-weight:700;color:var(--text)}
+    .pt-sub{font-size:.63rem;color:var(--muted);margin-top:.1rem}
+    .pl-link{font-size:.65rem;color:var(--gold-dim);text-decoration:none;transition:color .15s;cursor:pointer;background:none;border:none;font-family:var(--mono)}
+    .pl-link:hover{color:var(--gold)}
+
+    /* ── Forecast table ── */
+    .fc-table{width:100%;border-collapse:collapse}
+    .fc-table thead th{font-size:.72rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding-bottom:.75rem;text-align:left;border-bottom:1.5px solid var(--border);white-space:nowrap}
+    .fc-table thead th:last-child,.fc-table thead th:nth-child(3),.fc-table thead th:nth-child(2){text-align:right}
+    .fc-table tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+    .fc-table tbody tr:last-child{border-bottom:none}
+    .fc-table tbody tr:hover{background:var(--surface2)}
+    .fc-table td{padding:.8rem .4rem;vertical-align:middle}
+    .fc-table td:nth-child(2),.fc-table td:nth-child(3){text-align:right}
+    .fc-table td:last-child{text-align:right}
+
+    .dish-name{font-size:.92rem;font-weight:500;color:var(--text)}
+    .units-val{font-family:var(--head);font-size:1rem;font-weight:700;color:var(--text)}
+
+    /* Confidence bar */
+    .conf-wrap{display:flex;align-items:center;gap:.55rem;justify-content:flex-end}
+    .conf-track{width:70px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+    .conf-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.22,1,.36,1)}
+    .conf-fill.hi{background:var(--green)}
+    .conf-fill.md{background:var(--gold)}
+    .conf-fill.lo{background:var(--red)}
+    .conf-num{font-size:.82rem;color:var(--muted);white-space:nowrap;min-width:38px;text-align:right}
+
+    /* Surge pill */
+    .surge-tag{display:inline-block;padding:.18rem .6rem;border-radius:4px;font-size:.65rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+    .surge-tag.yes{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,129,26,.3)}
+    .surge-tag.no{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+
+    /* ── Week summary table ── */
+    .week-table{width:100%;border-collapse:collapse}
+    .week-table thead th{font-size:.68rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding-bottom:.65rem;text-align:left;border-bottom:1.5px solid var(--border)}
+    .week-table thead th:not(:first-child){text-align:right}
+    .week-table tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+    .week-table tbody tr:last-child{border-bottom:none}
+    .week-table tbody tr:hover{background:var(--surface2)}
+    .week-table td{padding:.7rem .35rem;vertical-align:middle;font-size:.82rem}
+    .week-table td:not(:first-child){text-align:right}
+    .week-date{font-size:.88rem;font-weight:500}
+    .surge-count-pill{display:inline-block;padding:.18rem .55rem;border-radius:3px;font-size:.65rem;font-weight:500;line-height:1.2}
+    .surge-count-pill.has{background:var(--gold-bg);color:var(--gold)}
+    .surge-count-pill.none{background:var(--surface2);color:var(--muted)}
+
+    /* ── Trend charts ── */
+    .trend-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.85rem}
+    .trend-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:1rem 1.1rem}
+    .trend-name{font-family:var(--head);font-size:.82rem;font-weight:700;margin-bottom:.5rem;color:var(--text)}
+    .trend-canvas-wrap{position:relative;height:80px;width:100%}
+    .trend-canvas-wrap canvas{position:absolute;inset:0}
+
+    /* ── Model info card ── */
+    .model-info-list{display:flex;flex-direction:column;gap:.65rem}
+    .mi-row{display:flex;justify-content:space-between;align-items:center;padding:.6rem .7rem;background:var(--surface2);border:1px solid var(--border);border-radius:6px}
+    .mi-label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+    .mi-val{font-size:.88rem;font-weight:500;color:var(--text)}
+    .mi-val.green{color:var(--green)}
+    .mi-val.gold{color:var(--gold)}
+    .mi-val.blue{color:var(--blue)}
+
+    /* ── Empty state ── */
+    .empty-state{text-align:center;padding:2.5rem 1rem;color:var(--muted)}
+    .empty-icon{font-size:2rem;margin-bottom:.6rem}
+    .empty-msg{font-size:.8rem}
+
+    /* ── Details button ── */
+    .btn-details{display:inline-flex;align-items:center;gap:.35rem;padding:.32rem .75rem;border-radius:6px;font-family:var(--mono);font-size:.7rem;color:var(--gold);border:1px solid rgba(184,129,26,.35);background:var(--gold-bg);cursor:pointer;transition:background .15s,border-color .15s;white-space:nowrap}
+    .btn-details:hover{background:#fce9c0;border-color:var(--gold)}
+
+    /* ── Blurred row ── */
+    .week-row-blur td{filter:blur(3.5px);user-select:none;pointer-events:none;opacity:.7}
+    .week-row-blur{position:relative}
+
+    /* ── Top dish badge ── */
+    .top-badge{display:inline-block;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,129,26,.3);border-radius:4px;font-size:.6rem;padding:.18rem .55rem;letter-spacing:.06em;margin-left:.5rem;vertical-align:middle;font-weight:500;line-height:1.2}
+
+    /* -- XGBoost Model info div ---*/
+    .tm-overlay{position:fixed;inset:0;z-index:1000;background:rgba(28,24,20,.55);backdrop-filter:blur(2px);display:none;align-items:center;justify-content:center}
+    .tm-overlay.open{display:flex}
+    .tm-box{background:var(--surface);border:1px solid var(--border2);border-radius:14px;width:min(680px,95vw);max-height:85vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.18)}
+    .tm-head{display:flex;align-items:center;justify-content:space-between;padding:1.2rem 1.5rem .9rem;border-bottom:1px solid var(--border);flex-shrink:0}
+    .tm-title{font-family:var(--head);font-size:1rem;font-weight:700}
+    .tm-sub{font-size:.63rem;color:var(--muted);margin-top:.2rem}
+    .tm-close{background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--muted);line-height:1;padding:.25rem .4rem;border-radius:4px;transition:background .12s}
+    .tm-close:hover{background:var(--surface2)}
+    .tm-body{overflow-y:auto;padding:1.3rem 1.5rem;display:flex;flex-direction:column;gap:1.1rem}
+    .tm-section-title{font-family:var(--head);font-size:.82rem;font-weight:700;color:var(--text);margin-bottom:.55rem}
+    .tm-grid2{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}
+    .tm-grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}
+    .tm-block{padding:.6rem .7rem;background:var(--surface2);border:1px solid var(--border);border-radius:6px}
+    .tm-block-label{font-size:.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:.25rem}
+    .tm-block-val{font-size:.9rem;font-weight:600;color:var(--text)}
+    .tm-block-val.blue{color:var(--blue)}.tm-block-val.green{color:var(--green)}.tm-block-val.gold{color:var(--gold)}
+    .tm-interval-table{width:100%;border-collapse:collapse;font-size:.8rem}
+    .tm-interval-table thead th{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.35rem .4rem;border-bottom:1.5px solid var(--border);text-align:left}
+    .tm-interval-table thead th:last-child{text-align:right}
+    .tm-interval-table tbody td{padding:.45rem .4rem;border-bottom:1px solid var(--border)}
+    .tm-interval-table tbody tr:last-child td{border-bottom:none}
+    .tm-interval-table tbody td:last-child{text-align:right;font-weight:500}
+    .tm-interval-table tbody tr.best-row{background:var(--gold-bg)}
+    .tm-params-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:.5rem}
+
+    @media(max-width:1100px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+    @media(max-width:800px){.grid-main,.grid-bottom{grid-template-columns:1fr}.trend-grid{grid-template-columns:1fr}.kpi-row{grid-template-columns:repeat(2,1fr)}}
+  </style>
+  {% endblock css %}
+</head>
+{% block content %}
+<div class="dm">
+
+  <!-- ── Page header ── -->
+  <div class="dm-head">
+    <div>
+      <div class="page-title">Demand Forecast</div>
+      <div class="page-sub">XGBoost predictions · Newsvendor order planning · 7-day horizon</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:.6rem">
+      <div class="model-badge">
+        <span class = model-dot></span>
+        XGBoost · Last trained {{ last_trained }}
+      </div>
+      <button class="btn-retrain" id="retrainBtn" onclick="triggerRetrain()">
+        ↻ Retrain Model
+      </button>
+    </div>
+  </div>
+
+  <!-- ── KPI strip ── -->
+  <div class="kpi-row">
+    <div class="kpi" style="--kpi-c:var(--blue)">
+      <div class="kpi-label">Model Accuracy</div>
+      <div class="kpi-val">{{ model_accuracy }}%</div>
+      <div class="kpi-note">on test split (2025)</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--gold)">
+      <div class="kpi-label">Surge Alerts</div>
+      <div class="kpi-val">{{ surges_today }}</div>
+      <div class="kpi-note">dishes above 1.3× avg forecast</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--green)">
+      <div class="kpi-label">Avg Confidence</div>
+      <div class="kpi-val">{{ avg_confidence }}%</div>
+      <div class="kpi-note">today's predictions</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--text)">
+      <div class="kpi-label">Items Tracked</div>
+      <div class="kpi-val">{{ items_tracked }}</div>
+      <div class="kpi-note">dishes in forecast</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--muted)">
+      <div class="kpi-label">Forecast Horizon</div>
+      <div class="kpi-val">7d</div>
+      <div class="kpi-note">rolling weekly window</div>
+    </div>
+  </div>
+
+  <!-- ── Surge banner ── -->
+  {% set surge_dishes = today_forecasts | selectattr('surge_flag', 'eq', 1) | list %}
+  {% if surge_dishes %}
+  <div class="surge-banner">
+    <span class="surge-lbl">⚡ Demand Surges Detected</span>
+    <div class="surge-pills">
+      {% for d in surge_dishes %}
+      <span class="surge-pill">{{ d.dish_name }} · {{ d.predicted_units | round | int }} units</span>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- ── Main grid: today's forecast + model info ── -->
+  <div class="grid-main">
+
+    <!-- Today's dish forecasts -->
+    <div class="panel">
+      <div class="ph">
+        <div>
+          <div class="pt">Today's Forecast</div>
+          <div class="pt-sub">Predicted portions per dish · sorted by demand</div>
+        </div>
+      </div>
+      {% if today_forecasts %}
+      <table class="fc-table">
+        <thead>
+          <tr>
+            <th>Dish</th>
+            <th>Predicted Units</th>
+            <th>Confidence</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in today_forecasts | sort(attribute='predicted_units', reverse=True) %}
+          <tr>
+            <td><span class="dish-name">{{ d.dish_name }}</span></td>
+            <td><span class="units-val">{{ d.predicted_units | round | int }}</span></td>
+            <td>
+              <div class="conf-wrap">
+                {% set cp = (d.confidence * 100) | round | int %}
+                <div class="conf-track">
+                  <div class="conf-fill {% if cp >= 85 %}hi{% elif cp >= 70 %}md{% else %}lo{% endif %}"
+                       style="width:{{ cp }}%"></div>
+                </div>
+                <span class="conf-num">{{ cp }}%</span>
+              </div>
+            </td>
+            <td>
+              <span class="surge-tag {% if d.surge_flag %}yes{% else %}no{% endif %}">
+                {% if d.surge_flag %}Surge{% else %}Normal{% endif %}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📉</div>
+        <div class="empty-msg">No forecast data available.<br>Ensure the FastAPI backend is running on port 8000.</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Sidebar: model info + week overview -->
+    <div style="display:flex;flex-direction:column;gap:1rem">
+
+      <!-- Model metadata -->
+      <div class="panel">
+        <div class="ph">
+          <div class="pt">Model Info</div>
+        </div>
+        <div class="model-info-list">
+          <div class="mi-row">
+            <span class="mi-label">Algorithm</span>
+            <span class="mi-val blue">XGBoost</span>
+          </div>
+          <div class="mi-row">
+            <span class="mi-label">Order Model</span>
+            <span class="mi-val blue">Newsvendor</span>
+          </div>
+          <div class="mi-row">
+            <span class="mi-label">Test Accuracy</span>
+            <span class="mi-val green">{{ model_accuracy }}%</span>
+          </div>
+          <div class="mi-row">
+            <span class="mi-label">Avg Confidence</span>
+            <span class="mi-val gold">{{ avg_confidence }}%</span>
+          </div>
+          <div class="mi-row">
+            <span class="mi-label">Dishes Tracked</span>
+            <span class="mi-val">{{ items_tracked }}</span>
+          </div>
+          <div class="mi-row">
+            <span class="mi-label">Last Trained</span>
+            <span class="mi-val" style="font-size:.78rem">{{ last_trained }}</span>
+          </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-top:.85rem">
+        <button class="btn-details" onclick="openTrainingModal()">Advanced Details →</button>
+      </div>
+    </div>
+
+      <!-- Surge count summary -->
+      {% if surges_today > 0 %}
+      <div class="panel" style="background:var(--gold-bg);border-color:rgba(184,129,26,.3)">
+        <div class="ph" style="margin-bottom:.6rem">
+          <div class="pt" style="color:var(--gold)">⚡ {{ surges_today }} Surge{{ 's' if surges_today != 1 else '' }}</div>
+        </div>
+        <div style="font-size:.75rem;color:var(--gold);line-height:1.6">
+          Dishes forecast above 1.3× daily average. Consider increasing stock for these items before service.
+        </div>
+      </div>
+      {% endif %}
+
+    </div>
+  </div>
+
+  <!-- ── Bottom grid: week table + trend charts ── -->
+  <div class="grid-bottom">
+
+    <!-- 7-day week summary -->
+    <div class="panel">
+      <div class="ph">
+        <div>
+          <div class="pt">7-Day Forecast Summary</div>
+          <div class="pt-sub">Daily totals across all tracked dishes</div>
+        </div>
+        <a href="/demand/week" class="btn-details">Details →</a>
+      </div>
+      {% if week_forecast %}
+      <table class="week-table">
+        <thead>
+          <tr>
+            <th>Day</th>
+            <th>Total Units</th>
+            <th>Avg Confidence</th>
+            <th>Surges</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for w in week_forecast %}
+          {% if loop.index0 < 3 %}
+          <tr class="{{ 'week-row-blur' if loop.index0 == 2 else '' }}">
+            <td><span class="week-date">{{ w.date }}</span></td>
+            <td><strong>{{ w.total_qty | int }}</strong></td>
+            <td>
+              <div class="conf-wrap">
+                {% set wc = (w.avg_confidence * 100) | round | int %}
+                <div class="conf-track">
+                  <div class="conf-fill {% if wc >= 85 %}hi{% elif wc >= 70 %}md{% else %}lo{% endif %}"
+                       style="width:{{ wc }}%"></div>
+                </div>
+                <span class="conf-num">{{ wc }}%</span>
+              </div>
+            </td>
+            <td>
+              <span class="surge-count-pill {% if w.surge_count > 0 %}has{% else %}none{% endif %}">
+                {{ w.surge_count }} surge{{ 's' if w.surge_count != 1 else '' }}
+              </span>
+            </td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+      <div style="text-align:center;padding:.6rem 0 .1rem;font-size:.68rem;color:var(--muted)">
+        +{{ [week_forecast|length - 2, 0]|max }} more days — <a href="/demand/week" class="pl-link">view all →</a>
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📅</div>
+        <div class="empty-msg">No weekly forecast available.</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Historical trend sparklines -->
+    <div class="panel">
+      <div class="ph">
+        <div>
+          <div class="pt">Historical Demand Trends</div>
+          <div class="pt-sub">Last 7 days of actual sales · highest demand dish</div>
+        </div>
+        <a href="/demand/trends" class="btn-details">Details →</a>
+      </div>
+      {% if trend_series %}
+      <div class="trend-card" style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:1rem 1.1rem">
+        <div style="display:flex;align-items:center;margin-bottom:.5rem">
+          <span class="trend-name" style="margin-bottom:0">{{ trend_series[0].name }}</span>
+          <span class="top-badge">Highest Demand</span>
+        </div>
+        <div style="font-size:.62rem;color:var(--muted);margin-bottom:.65rem">Actual portions sold · last 7 days</div>
+        <div class="trend-canvas-wrap" style="height:110px">
+          <canvas id="trend-0"></canvas>
+        </div>
+      </div>
+      <div style="text-align:center;padding:.75rem 0 .1rem;font-size:.68rem;color:var(--muted)">
+        {% if trend_series|length > 1 %}+{{ trend_series|length - 1 }} more dishes — <a href="/demand/trends" class="pl-link">view all →</a>{% endif %}
+      </div>
+      {% else %}
+      <div class="empty-state">
+        <div class="empty-icon">📊</div>
+        <div class="empty-msg">No historical trend data.</div>
+      </div>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+<!-- Advanced Training Details Modal -->
+<div id="trainingModal" class="tm-overlay" onclick="if(event.target===this)closeTrainingModal()">
+  <div class="tm-box">
+    <div class="tm-head">
+      <div>
+        <div class="tm-title">Advanced Training Details</div>
+        <div class="tm-sub">XGBoost baseline · Optuna tuning diagnostics</div>
+      </div>
+      <button class="tm-close" onclick="closeTrainingModal()">✕</button>
+    </div>
+    <div id="tmBody" class="tm-body">
+      <div style="text-align:center;color:var(--muted);padding:2.5rem">Loading...</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  var fc = {{ fc_json | safe }};
+  var trends = fc.trend_series || [];
+  if (!trends.length) return;
+
+  var t0 = trends[0];
+  var c0 = document.getElementById('trend-0');
+  if (!c0 || !t0.data || !t0.data.length) return;
+
+  new Chart(c0, {
+    type: 'line',
+    data: {
+      labels: t0.data.map(function(_, j) { return 'Day ' + (j + 1); }),
+      datasets: [{
+        data: t0.data,
+        borderColor: '#b8811a',
+        borderWidth: 2,
+        pointRadius: 3,
+        pointBackgroundColor: '#b8811a',
+        fill: true,
+        backgroundColor: 'rgba(184,129,26,.15)',
+        tension: 0.4,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, animation: false, devicePixelRatio: 1,
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: function(ctx) { return ctx.parsed.y + ' portions'; } } } },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 9 }, color: '#7a6f62' } },
+        y: { grid: { color: '#e4ddd3' }, ticks: { font: { size: 9 }, color: '#7a6f62' }, beginAtZero: true }
+      }
+    }
+  });
+})();
+
+var isRetraining = false;
+
+async function triggerRetrain() {
+
+  if (isRetraining) return; // hard guard, prevents multiple clicks during retrain
+
+  const btn = document.getElementById('retrainBtn');
+  isRetraining = true;
+  btn.disabled=true;
+  btn.textContent = '⏳ Retraining...';
+
+  try {
+    const resp = await fetch('/retrain', { method: 'POST' });
+    if (!resp.ok) throw new Error('Retrain trigger failed');
+    btn.textContent = '⏳ Training...';
+    pollUntilDone();  // hand off to poller
+  } catch (e) {
+    btn.textContent = '✗ Error';
+    setTimeout(function() {
+      isRetraining = false;
+      btn.disabled = false;
+      btn.textContent = '↻ Retrain Model';
+    }, 4000);
+  }
+}
+
+function pollUntilDone() {
+  var btn = document.getElementById('retrainBtn');
+  var maxAttempts = 60; // Max 5 mins of polling
+  var attempts = 0;
+
+  var interval = setInterval (async function () {
+    attempts++;
+    try {
+      var r = await fetch('/retrain/status');
+      var d = await r.json();
+      if (!d.is_retraining) {
+        clearInterval(interval);
+        btn.textContent = '✓ Done';
+        setTimeout(function () {
+          window.location.reload();
+        }, 750);
+      }
+    } catch (e) {
+      // Network blip - keep polling
+    }
+    if (attempts >= maxAttempts) {
+      clearInterval(interval);
+      btn.textContent = '✗ Timeout';
+      setTimeout(function () {
+        isRetraining = false;
+        btn.disabled = false;
+        btn.textContent = '↻ Retrain Model';
+      }, 3000);
+    }
+  }, 5000); // Poll every 5 seconds
+
+}
+
+function openTrainingModal() {
+  document.getElementById('trainingModal').classList.add('open');
+  var body = document.getElementById('tmBody');
+  body.innerHTML = '<div style="text-align:center;color:var(--muted);padding:2.5rem">Loading...</div>';
+  fetch('/api/training/metadata')
+    .then(function(r) { return r.ok ? r.json() : Promise.reject(r.status); })
+    .then(function(d) { _renderTrainingModal(d); })
+    .catch(function() {
+      document.getElementById('tmBody').innerHTML = 
+      '<div style="text-align:center;padding:2.5rem">' +
+        '<div style="font-size:1.5rem;margin-bottom:.6rem">⚠️</div>' +
+        '<div style="color:var(--red);font-size:.82rem">Failed to load training metadata.</div>' +
+        '<div style="color:var(--muted);font-size:.72rem;margin-top:.4rem">Retrain the model to generate this data.</div>' +
+        '</div>';
+    });
+}
+
+function closeTrainingModal() {
+  document.getElementById('trainingModal').classList.remove('open');
+}
+
+function _tmBlock(label, val, colorCls) {
+  return '<div class="tm-block">' +
+    '<div class="tm-block-label">' + label + '</div>' +
+    '<div class="tm-block-val ' + (colorCls || '') + '">' + val + '</div>' +
+    '</div>';
+}
+
+function _renderTrainingModal(d) {
+  var split = d.split_sizes || {};
+  var baseline = d.baseline || {};
+  var optuna = d.optuna || {};
+  var params = optuna.best_params || {};
+  var intervals = baseline.val_mae_at_intervals || {};
+
+  var intervalRows = Object.keys(intervals)
+    .map(Number).sort(function(a, b){return a-b})
+    .map(function(k) {
+      var isBest = k === baseline.best_iteration;
+      return '<tr class="' + (isBest ? 'best-row' : '') + '">' +
+        '<td>Iteration ' + k + (isBest ? ' <span style="font-size:.62rem;color:var(--gold);font-weight:700">(best)</span>' : '') +
+          '<td>' + intervals[String(k)] + ' portions/dish/day</td>' +
+          '</tr>';
+    }).join('');
+
+    var html = 
+    // Split sizes
+    '<div><div class="tm-section-title">Training Data Splits</div>' +
+    '<div class="tm-grid3">' +
+      _tmBlock('Train', (split.train   != null ? split.train.toLocaleString()   : '-') + ' rows', 'blue') +
+      _tmBlock('Validate', (split.validate != null ? split.validate.toLocaleString() : '-') + ' rows', '') +
+      _tmBlock('Test', (split.test    != null ? split.test.toLocaleString()    : '-') + ' rows', 'green') +
+    '</div></div>' +
+
+    // ── Baseline
+    '<div><div class="tm-section-title">Baseline Model</div>' +
+    '<div class="tm-grid2" style="margin-bottom:.7rem">' +
+      _tmBlock('Best Iteration', baseline.best_iteration != null ? baseline.best_iteration : '-', '') +
+      _tmBlock('Best Validation MAE', (baseline.best_val_mae != null ? baseline.best_val_mae : '-') + ' portions/dish/day', 'green') +
+    '</div>' +
+    '<div class="tm-block-label" style="margin-bottom:.35rem">Validation MAE at Intervals</div>' +
+    '<table class="tm-interval-table"><thead><tr><th>Iteration</th><th>Validation MAE</th></tr></thead>' +
+    '<tbody>' + (intervalRows || '<tr><td colspan="2" style="color:var(--muted);text-align:center;padding:.7rem">No interval data — retrain to populate</td></tr>') +
+    '</tbody></table></div>' +
+
+    // ── Optuna
+    '<div><div class="tm-section-title">Optuna Hyperparameter Tuning</div>' +
+    '<div class="tm-grid2">' +
+      _tmBlock('Best Trial', optuna.best_trial_number != null ? '#' + optuna.best_trial_number : '-', '') +
+      _tmBlock('Best Validation MAE', (optuna.best_val_mae != null ? optuna.best_val_mae : '-') + ' portions/dish/day', 'green') +
+    '</div></div>' +
+
+    // ── Final params
+    '<div><div class="tm-section-title">Final Best Parameters</div>' +
+    '<div class="tm-params-grid">' +
+      _tmBlock('max_depth',        params.max_depth        != null ? params.max_depth        : '-', '') +
+      _tmBlock('learning_rate',    params.learning_rate    != null ? params.learning_rate    : '-', '') +
+      _tmBlock('subsample',        params.subsample        != null ? params.subsample        : '-', '') +
+      _tmBlock('colsample_bytree', params.colsample_bytree != null ? params.colsample_bytree : '-', '') +
+      _tmBlock('min_child_weight', params.min_child_weight != null ? params.min_child_weight : '-', '') +
+      _tmBlock('reg_alpha',        params.reg_alpha        != null ? params.reg_alpha        : '-', 'gold') +
+      _tmBlock('reg_lambda',       params.reg_lambda       != null ? params.reg_lambda       : '-', 'gold') +
+    '</div></div>';
+
+  document.getElementById('tmBody').innerHTML = html;
+}
+
+
+</script>
+{% endblock content %}
+</html>

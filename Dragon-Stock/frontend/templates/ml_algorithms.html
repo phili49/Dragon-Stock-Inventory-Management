@@ -1,0 +1,47 @@
+{% extends 'navbar.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Algorithms &amp; Models — Dragon Stock</title>
+  {% block css %}
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#050505;--surface:#AEC8E0;--surface2:#8FB3D1;
+      --border:#2A4A7F;--border2:#3D5F99;
+      --gold:#967A5F;--gold-dim:#826142;--gold-bg:#3a2a18;
+      --red:#c0392b;--red-bg:#4a1f1a;
+      --green:#1e8a4c;--green-bg:#1a3326;
+      --blue:#1a6fab;--blue-bg:#1a2a3d;
+      --text:#0B1F3A;--muted:#3A5578;--text-bg:#E6DFDA;--muted-bg:#a89580;
+      --head:'GFS Didot',serif;--mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text-bg);font-family:var(--mono);font-size:0.8rem;line-height:1.6}
+
+    .ml{padding:2rem 2.2rem 5rem;max-width:1480px;margin:0 auto}
+    .ml-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:1.8rem;padding-bottom:1.1rem;border-bottom:1.5px solid var(--border);animation:up .35s ease both}
+    .page-title{font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--text-bg);line-height:1}
+    .page-sub{font-size:.65rem;color:var(--muted-bg);margin-top:.3rem;letter-spacing:.04em}
+
+    @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+  </style>
+  {% endblock %}
+</head>
+<body>
+{% block content %}
+
+<div class="ml">
+  <div class="ml-head">
+    <div>
+      <div class="page-title">Algorithms &amp; Models</div>
+      <div class="page-sub">Machine learning models powering Dragon Stock</div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+</body>
+</html>

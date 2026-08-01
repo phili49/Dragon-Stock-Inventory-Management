@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+*.egg
+.eggs/
+venv/
+env/
+.venv/
+
+# ML models (large files)
+ml/models/*.pkl
+ml/models/*.joblib
+
+# Data (large CSVs - keep synthetic script, not the output)
+data/raw/*.csv
+data/processed/*.csv
+inventory.db
+data/processed/*.parquet
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Environment
+.env
+*.env
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Node / React
+frontend/node_modules/
+frontend/build/
+frontend/.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Python version pin (local developer tool, not shared config)
+.python-version
+
+# Lockfiles (we use pip, not npm, despite node_modules appearing in some dev environments)
+package-lock.json
+frontend/package-lock.json

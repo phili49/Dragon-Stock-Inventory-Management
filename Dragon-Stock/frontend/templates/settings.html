@@ -1,0 +1,348 @@
+{% extends 'navbar.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Account — Dragon Stock</title>
+  {% block css %}
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f1eb;--surface:#fff;--surface2:#f9f6f1;
+      --border:#e4ddd3;--border2:#cec6bb;
+      --gold:#b8811a;--gold-dim:#c9973a;--gold-bg:#fdf3df;
+      --red:#c0392b;--red-bg:#fdf0ee;
+      --green:#1e8a4c;--green-bg:#edf7f1;
+      --blue:#1a6fab;--blue-bg:#edf4fb;
+      --text:#1c1814;--muted:#7a6f62;
+      --head:'GFS Didot',serif;--mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:0.8rem;line-height:1.6}
+
+    .acct{padding:2rem 2.2rem 5rem}
+    .acct-layout{display:grid;grid-template-columns:1fr clamp(280px,30%,360px);gap:1.4rem;align-items:start}
+    .acct-right{display:flex;flex-direction:column;gap:1rem;position:sticky;top:calc(var(--topbar-h) + 1rem)}
+    @media(max-width:900px){.acct-layout{grid-template-columns:1fr}.acct-right{position:static}}
+
+    .acct-head{margin-bottom:1.8rem;padding-bottom:1.1rem;border-bottom:1.5px solid var(--border);animation:up .35s ease both}
+    .page-title{font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--text);line-height:1}
+    .page-sub{font-size:.65rem;color:var(--muted);margin-top:.3rem}
+
+    /* avatar hero */
+    .acct-hero{display:flex;align-items:center;gap:1.4rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.5rem 1.8rem;margin-bottom:1.2rem;animation:up .35s .05s ease both}
+    .hero-avatar{width:64px;height:64px;border-radius:50%;background:var(--gold-bg);border:2px solid rgba(184,129,26,.35);display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:1.5rem;font-weight:700;color:var(--gold);flex-shrink:0}
+    .hero-info{}
+    .hero-name{font-family:var(--head);font-size:1.1rem;font-weight:700;color:var(--text);line-height:1.2}
+    .hero-biz{font-size:.72rem;color:var(--muted);margin-top:.25rem}
+    .hero-email{font-size:.68rem;color:var(--gold);margin-top:.15rem}
+
+    /* colour-blind mode selector (inline, next to business name) */
+    .cb-select{appearance:none;-webkit-appearance:none;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:.45rem 1.9rem .45rem .75rem;font-family:var(--mono);font-size:.72rem;color:var(--text);cursor:pointer;transition:border-color .15s,box-shadow .15s;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'><path fill='%237a6f62' d='M0 0l5 6 5-6z'/></svg>");background-repeat:no-repeat;background-position:right .65rem center}
+    .cb-select:hover{border-color:var(--border2)}
+    .cb-select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,129,26,.1)}
+
+    /* flash */
+    .flash-msg{padding:.6rem .9rem;border-radius:7px;font-size:.72rem;margin-bottom:1rem}
+    .flash-msg.success{background:var(--green-bg);border:1px solid rgba(30,138,76,.25);color:var(--green)}
+    .flash-msg.error{background:var(--red-bg);border:1px solid rgba(192,57,43,.25);color:var(--red)}
+
+    /* panels */
+    .panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.6rem 1.8rem;margin-bottom:1rem;animation:up .35s ease both}
+    .panel-title{font-family:var(--head);font-size:.92rem;font-weight:700;color:var(--text);margin-bottom:1.3rem;padding-bottom:.7rem;border-bottom:1px solid var(--border)}
+
+    .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:.85rem}
+    .field{margin-bottom:.9rem}
+    .field:last-child{margin-bottom:0}
+    .field label{display:block;font-size:.63rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.38rem}
+    .field input,.field select{width:100%;padding:.58rem .8rem;background:var(--surface2);border:1px solid var(--border);border-radius:8px;font-family:var(--mono);font-size:.8rem;color:var(--text);outline:none;transition:border-color .15s,box-shadow .15s}
+    .field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,129,26,.1)}
+    .field input::placeholder{color:var(--muted)}
+    .field input[readonly]{background:var(--bg);color:var(--muted);cursor:default}
+
+    .field-hint{font-size:.62rem;color:var(--muted);margin-top:.3rem}
+
+    .form-actions{display:flex;justify-content:flex-end;gap:.7rem;margin-top:1.2rem;padding-top:1rem;border-top:1px solid var(--border)}
+    .btn{display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1.1rem;border-radius:8px;font-family:var(--mono);font-size:.75rem;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);transition:background .15s,border-color .15s;text-decoration:none}
+    .btn:hover{background:var(--surface2);border-color:var(--border2)}
+    .btn-gold{background:var(--gold);color:#fff;border-color:var(--gold)}
+    .btn-gold:hover{background:#a0711a;border-color:#a0711a;color:#fff}
+    .btn-red{background:var(--red-bg);color:var(--red);border-color:rgba(192,57,43,.25)}
+    .btn-red:hover{background:#fce8e6;border-color:rgba(192,57,43,.4)}
+
+    /* danger zone */
+    .danger-zone{border-color:rgba(192,57,43,.3)}
+    .danger-zone .panel-title{color:var(--red);border-color:rgba(192,57,43,.2)}
+    .danger-desc{font-size:.72rem;color:var(--muted);margin-bottom:1rem;line-height:1.6}
+
+    /* accessibility panel controls */
+    .acc-row{display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+    .acc-label{font-size:.62rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);white-space:nowrap;min-width:80px}
+    .hc-toggle{padding:.38rem .9rem;border-radius:8px;font-family:var(--mono);font-size:.72rem;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .15s}
+    .hc-toggle:hover{border-color:var(--border2)}
+    .hc-toggle.on{background:#000;color:#FFD700;border-color:#FFD700;font-weight:500}
+    .fs-group{display:flex;gap:.3rem}
+    .fs-btn{padding:.35rem .65rem;border-radius:6px;font-family:var(--mono);font-size:.72rem;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer;transition:all .15s}
+    .fs-btn:hover{border-color:var(--border2)}
+    .fs-btn.active{background:var(--gold-bg);border-color:rgba(184,129,26,.45);color:var(--gold);font-weight:500}
+
+    /* not-signed-in state */
+    .not-signed{text-align:center;padding:3rem 2rem;background:var(--surface);border:1px solid var(--border);border-radius:12px}
+    .not-signed-icon{font-size:2.5rem;margin-bottom:1rem}
+    .not-signed h2{font-family:var(--head);font-size:1.1rem;font-weight:700;color:var(--text);margin-bottom:.5rem}
+    .not-signed p{font-size:.75rem;color:var(--muted);margin-bottom:1.4rem}
+    .not-signed a{display:inline-block;padding:.6rem 1.4rem;background:var(--gold);color:#fff;border-radius:8px;text-decoration:none;font-size:.78rem;transition:background .15s}
+    .not-signed a:hover{background:#a0711a}
+
+    /* activity feed */
+    .activity-panel{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1.6rem 1.8rem;animation:up .35s .1s ease both}
+    .activity-panel .panel-title{font-family:var(--head);font-size:.92rem;font-weight:700;color:var(--text);margin-bottom:1.1rem;padding-bottom:.7rem;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+    .activity-list{max-height:520px;overflow-y:auto;display:flex;flex-direction:column;gap:.5rem}
+    .activity-list::-webkit-scrollbar{width:4px}
+    .activity-list::-webkit-scrollbar-track{background:transparent}
+    .activity-list::-webkit-scrollbar-thumb{background:var(--border2);border-radius:2px}
+    .act-item{display:flex;gap:.75rem;padding:.65rem .75rem;border-radius:8px;background:var(--surface2);border:1px solid transparent;transition:border-color .15s}
+    .act-item:hover{border-color:var(--border)}
+    .act-item.warn{background:var(--red-bg);border-color:rgba(192,57,43,.18)}
+    .act-icon{font-size:1rem;flex-shrink:0;width:22px;text-align:center;padding-top:.05rem}
+    .act-body{flex:1;min-width:0}
+    .act-desc{font-size:.72rem;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+    .act-meta{display:flex;align-items:center;gap:.5rem;margin-top:.22rem;flex-wrap:wrap}
+    .act-time{font-size:.6rem;color:var(--muted)}
+    .act-ip{font-size:.58rem;color:var(--muted);background:var(--bg);border:1px solid var(--border);border-radius:4px;padding:.05rem .35rem;font-family:var(--mono)}
+    .act-empty{text-align:center;padding:2rem 1rem;color:var(--muted);font-size:.72rem}
+
+    @keyframes up{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:640px){.field-grid{grid-template-columns:1fr}.acct{padding:1.2rem 1rem 4rem}}
+  </style>
+  {% endblock %}
+</head>
+<body>
+{% block content %}
+<div class="acct">
+
+  <div class="acct-head">
+    <div class="page-title">Account</div>
+    <div class="page-sub">Manage your business profile</div>
+  </div>
+
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in msgs %}
+      <div class="flash-msg {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% if current_user %}
+
+  <div class="acct-layout">
+  <div class="acct-main">
+
+  <!-- AVATAR HERO -->
+  <div class="acct-hero">
+    <div class="hero-avatar" id="heroAvatar">
+      {% set bw = current_user.business_name.split() %}
+      {{ (bw[0][:1] ~ (bw[1][:1] if bw|length > 1 else bw[0][1:2])) | upper }}
+    </div>
+    <div class="hero-info">
+      <div class="hero-name">{{ current_user.business_name }}</div>
+      <div class="hero-email">{{ current_user.email }}</div>
+    </div>
+    <select id="cbModeSelect" class="cb-select" title="Colour Blind Mode" onchange="applyCbMode(this.value)">
+      <option value="" disabled selected hidden>Colour Blind Mode</option>
+      <option value="prot">Protanopia — Red</option>
+      <option value="deut">Deuteranopia — Green</option>
+      <option value="trit">Tritanopia — Blue</option>
+      <option value="achr">Achromatopsia — Total</option>
+      <option value="normal">— Revert —</option>
+    </select>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', function(){
+      var m = localStorage.getItem('cb_mode');
+      if (m) { var sel = document.getElementById('cbModeSelect'); if (sel) sel.value = m; }
+      if (localStorage.getItem('hc_mode') === '1') {
+        var btn = document.getElementById('hcToggle');
+        if (btn) { btn.classList.add('on'); btn.textContent = 'High Contrast: On'; }
+      }
+      if (localStorage.getItem('dyslexic_font') === '1') {
+        var db = document.getElementById('dyslexicToggle');
+        if (db) { db.classList.add('on'); db.textContent = 'OpenDyslexic: On'; }
+      }
+      var fs = localStorage.getItem('font_size') || '';
+      document.querySelectorAll('.fs-btn').forEach(function(b){
+        if (b.dataset.size === fs) b.classList.add('active');
+      });
+    });
+  </script>
+
+  <!-- ACCESSIBILITY -->
+  <div class="panel" style="animation-delay:.06s">
+    <div class="panel-title">Accessibility</div>
+    <div style="display:flex;flex-direction:column;gap:.9rem">
+      <div class="acc-row">
+        <span class="acc-label">Contrast</span>
+        <button type="button" id="hcToggle" class="hc-toggle" onclick="
+          var on = !this.classList.contains('on');
+          this.classList.toggle('on', on);
+          this.textContent = on ? 'High Contrast: On' : 'High Contrast: Off';
+          document.body.classList.toggle('hc', on);
+        ">High Contrast: Off</button>
+      </div>
+      <div class="acc-row">
+        <span class="acc-label">Dyslexia Font</span>
+        <button type="button" id="dyslexicToggle" class="hc-toggle" onclick="
+          var on = !this.classList.contains('on');
+          this.classList.toggle('on', on);
+          this.textContent = on ? 'OpenDyslexic: On' : 'OpenDyslexic: Off';
+          document.body.classList.toggle('dyslexic', on);
+        ">OpenDyslexic: Off</button>
+      </div>
+      <div class="acc-row">
+        <span class="acc-label">Text Size</span>
+        <div class="fs-group">
+          <button type="button" class="fs-btn" data-size="" onclick="previewFs(this,'')">Normal</button>
+          <button type="button" class="fs-btn" data-size="large" onclick="previewFs(this,'large')">Large</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    function previewFs(btn, size) {
+      document.querySelectorAll('.fs-btn').forEach(function(b){ b.classList.remove('active'); });
+      btn.classList.add('active');
+      document.documentElement.classList.remove('fs-large');
+      if (size === 'large') document.documentElement.classList.add('fs-large');
+    }
+    document.addEventListener('DOMContentLoaded', function(){
+      var settingsForm = document.querySelector('form[action="/settings"]');
+      if (settingsForm) settingsForm.addEventListener('submit', function(){
+        var hcOn = document.getElementById('hcToggle').classList.contains('on');
+        var dyslexicOn = document.getElementById('dyslexicToggle').classList.contains('on');
+        var fs = '';
+        document.querySelectorAll('.fs-btn').forEach(function(b){
+          if (b.classList.contains('active')) fs = b.dataset.size;
+        });
+        applyHcMode(hcOn);
+        applyDyslexicFont(dyslexicOn);
+        applyFontSize(fs);
+      });
+    });
+  </script>
+
+  <form method="POST" action="/settings">
+
+    <!-- BUSINESS DETAILS -->
+    <div class="panel" style="animation-delay:.08s">
+      <div class="panel-title">Business Details</div>
+      <div class="field">
+        <label>Business Name</label>
+        <input type="text" name="business_name" value="{{ user.get('business_name','') }}" placeholder="e.g. Dragon Takeaway Ltd" required>
+      </div>
+      <div class="field">
+        <label>Business Email</label>
+        <input type="email" name="email" value="{{ user.get('email','') }}" placeholder="you@yourbusiness.com" required>
+        <div class="field-hint">Used for account sign-in.</div>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label>Industry</label>
+          <select name="industry">
+            {% set ind = user.get('industry','takeaway') %}
+            <option value="restaurant"  {% if ind=='restaurant'  %}selected{% endif %}>Restaurant</option>
+            <option value="takeaway"    {% if ind=='takeaway'    %}selected{% endif %}>Takeaway</option>
+            <option value="cafe"        {% if ind=='cafe'        %}selected{% endif %}>Café / Coffee Shop</option>
+            <option value="retail"      {% if ind=='retail'      %}selected{% endif %}>Retail</option>
+            <option value="other"       {% if ind=='other'       %}selected{% endif %}>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Team Size</label>
+          <select name="team_size">
+            {% set ts = user.get('team_size','2-5') %}
+            <option value="1"    {% if ts=='1'    %}selected{% endif %}>Just me</option>
+            <option value="2-5"  {% if ts=='2-5'  %}selected{% endif %}>2 – 5</option>
+            <option value="6-20" {% if ts=='6-20' %}selected{% endif %}>6 – 20</option>
+            <option value="20+"  {% if ts=='20+'  %}selected{% endif %}>20+</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="/" class="btn">Cancel</a>
+      <button type="submit" class="btn btn-gold">Save Changes</button>
+    </div>
+
+  </form>
+
+  </div>{# end .acct-main #}
+
+  <!-- RIGHT COLUMN -->
+  <div class="acct-right">
+  <aside class="activity-panel">
+    <div class="panel-title">
+      Session Updates
+      <span style="font-size:.6rem;font-weight:400;color:var(--muted);font-family:var(--mono)">last 40 events</span>
+    </div>
+    <div class="activity-list">
+      {% set icons = {
+        'login':          '🔑',
+        'signup':         '🔒',
+        'stock_in':       '📦',
+        'stock_out':      '📤',
+        'stock_waste':    '🗑️',
+        'stock_new_item': '➕',
+        'settings_update':'⚙️'
+      } %}
+      {% if activity_log %}
+        {% for ev in activity_log %}
+          {% set is_warn = 'duplicate' in (ev.description or '')|lower or ev.event_type == 'stock_waste' %}
+          <div class="act-item {{ 'warn' if is_warn else '' }}">
+            <div class="act-icon">{{ icons.get(ev.event_type, '📋') }}</div>
+            <div class="act-body">
+              <div class="act-desc" title="{{ ev.description }}">{{ ev.description }}</div>
+              <div class="act-meta">
+                <span class="act-time">{{ ev.created_at[:16].replace('T',' ') if ev.created_at else '' }}</span>
+                <span class="act-ip">{{ ev.ip_address }}</span>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="act-empty">No activity recorded yet.<br>Actions like logins and stock updates will appear here.</div>
+      {% endif %}
+    </div>
+
+  </aside>
+
+  <!-- DANGER ZONE -->
+  <div class="panel danger-zone" style="margin-top:1rem">
+    <div class="panel-title">Danger Zone</div>
+    <div class="danger-desc">
+      Signing out will end your session. All your business data stays safe in the database.
+    </div>
+    <form action="/logout" method="POST">
+      <button type="submit" class="btn btn-red">Sign Out of Dragon Stock</button>
+    </form>
+  </div>
+
+  </div>{# end .acct-right #}
+  </div>{# end .acct-layout #}
+
+  {% else %}
+
+  <!-- NOT SIGNED IN -->
+  <div class="not-signed">
+    <div class="not-signed-icon">🔑</div>
+    <h2>You're not signed in</h2>
+    <p>Sign in to manage your business profile, update your details,<br>and access your personalised dashboard.</p>
+    <a href="/login">Sign In →</a>
+  </div>
+
+  {% endif %}
+
+</div>
+{% endblock %}
+</body>
+</html>

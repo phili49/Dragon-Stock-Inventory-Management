@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dragon Stock — AI inventory intelligence for hospitality</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ink:        #15110c;
+      --ink-soft:   #3b332a;
+      --muted:      #6b6258;
+      --bg:         #f6f1e7;
+      --surface:    #ffffff;
+      --line:       #e6dfd2;
+      --gold:       #b8811a;
+      --gold-dim:   #9a6c14;
+      --gold-soft:  #fdf3df;
+      --dark:       #1a1814;
+      --dark-soft:  #25221d;
+      --green:      #1e8a4c;
+      --radius:     14px;
+      --maxw:       1180px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: 'cv11','ss01';
+    }
+
+    a { color: inherit; text-decoration: none; }
+    img { display: block; max-width: 100%; height: auto; }
+
+    .brand-logo {
+      height: 1.15em;
+      width: 1.15em;
+      vertical-align: -.22em;
+      display: inline-block;
+      object-fit: contain;
+    }
+    .brand-logo--invert { filter: invert(1); }
+
+    .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 1.6rem; }
+
+    /* ── NAV ──────────────────────────────────────────── */
+    .nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(246,241,231,.85);
+      backdrop-filter: saturate(140%) blur(10px);
+      border-bottom: 1px solid transparent;
+      transition: border-color .2s, background .2s;
+    }
+    .nav.scrolled { border-color: var(--line); }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 70px;
+    }
+    .nav-brand { display: flex; align-items: baseline; gap: .5rem; }
+    .nav-brand-name {
+      font-family: 'Fraunces', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: -.01em;
+    }
+    .nav-brand-sub {
+      font-size: .58rem; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--muted);
+    }
+    .nav-links { display: flex; gap: 2rem; }
+    .nav-links a {
+      font-size: .82rem; color: var(--ink-soft); font-weight: 500;
+      transition: color .15s;
+    }
+    .nav-links a:hover { color: var(--gold); }
+    .nav-cta { display: flex; align-items: center; gap: .8rem; }
+    .nav-signin {
+      font-size: .82rem; color: var(--ink); font-weight: 500;
+    }
+    .nav-signin:hover { color: var(--gold); }
+
+    /* ── BUTTONS ──────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-family: inherit;
+      font-size: .85rem;
+      font-weight: 600;
+      padding: .7rem 1.2rem;
+      border-radius: 999px;
+      border: 1.5px solid transparent;
+      cursor: pointer;
+      transition: transform .15s, background .15s, border-color .15s, color .15s, box-shadow .2s;
+      text-align: center;
+      line-height: 1;
+    }
+    .btn-primary {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
+    .btn-primary:hover {
+      background: var(--gold);
+      border-color: var(--gold);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(184,129,26,.25);
+    }
+    .btn-ghost {
+      background: transparent;
+      color: var(--ink);
+      border-color: var(--ink);
+    }
+    .btn-ghost:hover { background: var(--ink); color: #fff; }
+    .btn-gold {
+      background: var(--gold);
+      color: #fff;
+      border-color: var(--gold);
+    }
+    .btn-gold:hover {
+      background: var(--gold-dim); border-color: var(--gold-dim);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 18px rgba(184,129,26,.3);
+    }
+
+    /* ── HERO ─────────────────────────────────────────── */
+    .hero {
+      padding: 4.5rem 0 5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap: 4rem;
+      align-items: center;
+    }
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: .5rem;
+      font-size: .7rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--gold);
+      background: var(--gold-soft);
+      padding: .4rem .85rem;
+      border-radius: 999px;
+      border: 1px solid rgba(184,129,26,.18);
+      margin-bottom: 1.5rem;
+    }
+    .hero-eyebrow::before {
+      content: ''; width: 6px; height: 6px; border-radius: 50%;
+      background: var(--gold);
+    }
+    .hero h1 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(2.4rem, 4.8vw, 4.1rem);
+      font-weight: 600;
+      line-height: 1.04;
+      letter-spacing: -.02em;
+      color: var(--ink);
+      margin-bottom: 1.4rem;
+    }
+    .hero h1 em {
+      font-style: italic;
+      color: var(--gold);
+      font-weight: 500;
+    }
+    .hero-sub {
+      font-size: 1.08rem;
+      color: var(--ink-soft);
+      max-width: 32rem;
+      margin-bottom: 2rem;
+      line-height: 1.55;
+    }
+    .hero-cta { display: flex; gap: .8rem; flex-wrap: wrap; margin-bottom: 2.2rem; }
+    .hero-trust {
+      display: flex; align-items: center; gap: .9rem;
+      font-size: .78rem; color: var(--muted);
+    }
+    .hero-trust-stars { color: var(--gold); letter-spacing: .15em; font-size: .9rem; }
+    .hero-image-wrap {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(28,24,20,.18), 0 4px 12px rgba(28,24,20,.08);
+      aspect-ratio: 4 / 5;
+    }
+    .hero-image-wrap img {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .hero-image-card {
+      position: absolute;
+      bottom: 1.4rem; left: 1.4rem; right: 1.4rem;
+      background: rgba(255,255,255,.96);
+      backdrop-filter: blur(6px);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      display: flex; align-items: center; gap: .9rem;
+      box-shadow: 0 6px 18px rgba(0,0,0,.08);
+    }
+    .hic-num {
+      font-family: 'Fraunces', serif;
+      font-size: 1.7rem; font-weight: 700; color: var(--gold);
+      line-height: 1;
+    }
+    .hic-text {
+      font-size: .72rem;
+      color: var(--ink-soft);
+      line-height: 1.35;
+    }
+    .hic-text strong { color: var(--ink); display: block; font-weight: 600; }
+
+    /* ── LOGO STRIP / SOCIAL PROOF ────────────────────── */
+    .proof {
+      padding: 2.2rem 0 1rem;
+      border-top: 1px solid var(--line);
+    }
+    .proof-label {
+      text-align: center;
+      font-size: .68rem; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 1.4rem;
+    }
+    .proof-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 2rem;
+      align-items: center;
+      opacity: .85;
+    }
+    .proof-name {
+      text-align: center;
+      font-family: 'Fraunces', serif;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -.01em;
+      color: var(--ink-soft);
+    }
+
+    /* ── STATS ────────────────────────────────────────── */
+    .stats {
+      padding: 5rem 0;
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2.5rem;
+    }
+    .stat {
+      text-align: left;
+      padding-left: 1.4rem;
+      border-left: 2px solid var(--gold);
+    }
+    .stat-num {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(2.4rem, 4vw, 3.4rem);
+      font-weight: 600;
+      letter-spacing: -.02em;
+      color: var(--ink);
+      line-height: 1;
+      margin-bottom: .6rem;
+    }
+    .stat-num em { font-style: italic; color: var(--gold); font-weight: 500; }
+    .stat-label {
+      font-size: .85rem;
+      color: var(--ink-soft);
+      max-width: 18rem;
+      line-height: 1.5;
+    }
+
+    /* ── SECTION HEADER ───────────────────────────────── */
+    .section-head {
+      max-width: 38rem;
+      margin: 0 auto 3.5rem;
+      text-align: center;
+    }
+    .section-eyebrow {
+      font-size: .7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1rem;
+    }
+    .section-head h2 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(1.9rem, 3.4vw, 2.8rem);
+      font-weight: 600;
+      letter-spacing: -.015em;
+      line-height: 1.1;
+      margin-bottom: 1rem;
+      color: var(--ink);
+    }
+    .section-head h2 em { font-style: italic; color: var(--gold); font-weight: 500; }
+    .section-head p {
+      font-size: 1rem;
+      color: var(--ink-soft);
+      line-height: 1.6;
+    }
+
+    /* ── FEATURE CARDS ────────────────────────────────── */
+    .features {
+      padding: 4rem 0 6rem;
+      background: var(--surface);
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.6rem;
+    }
+    .feature {
+      background: var(--bg);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 2rem 1.8rem;
+      transition: transform .2s, box-shadow .2s, border-color .2s;
+    }
+    .feature:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 14px 32px rgba(28,24,20,.08);
+      border-color: rgba(184,129,26,.3);
+    }
+    .feature-icon {
+      width: 44px; height: 44px;
+      border-radius: 11px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.3rem;
+      margin-bottom: 1.4rem;
+      border: 1px solid rgba(184,129,26,.18);
+    }
+    .feature h3 {
+      font-family: 'Fraunces', serif;
+      font-size: 1.4rem;
+      font-weight: 600;
+      letter-spacing: -.01em;
+      margin-bottom: .65rem;
+      color: var(--ink);
+    }
+    .feature p {
+      font-size: .9rem;
+      color: var(--ink-soft);
+      line-height: 1.55;
+      margin-bottom: 1.1rem;
+    }
+    .feature-link {
+      font-size: .8rem; font-weight: 600;
+      color: var(--gold);
+      display: inline-flex; align-items: center; gap: .35rem;
+    }
+    .feature-link:hover { gap: .55rem; }
+
+    /* ── STORY (alternating image + text) ─────────────── */
+    .story {
+      padding: 6rem 0;
+    }
+    .story-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      align-items: center;
+      margin-bottom: 6rem;
+    }
+    .story-row:last-child { margin-bottom: 0; }
+    .story-row.reverse { direction: rtl; }
+    .story-row.reverse > * { direction: ltr; }
+    .story-img {
+      border-radius: 18px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      box-shadow: 0 18px 40px rgba(28,24,20,.12);
+    }
+    .story-img img { width: 100%; height: 100%; object-fit: cover; }
+    .story-eyebrow {
+      font-size: .7rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 1rem;
+    }
+    .story-text h3 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(1.7rem, 3vw, 2.3rem);
+      font-weight: 600;
+      letter-spacing: -.015em;
+      line-height: 1.1;
+      margin-bottom: 1.2rem;
+      color: var(--ink);
+    }
+    .story-text p {
+      font-size: .98rem;
+      color: var(--ink-soft);
+      line-height: 1.65;
+      margin-bottom: 1.4rem;
+    }
+    .story-list {
+      list-style: none;
+      margin-bottom: 1.6rem;
+    }
+    .story-list li {
+      display: flex; gap: .65rem;
+      font-size: .9rem;
+      color: var(--ink-soft);
+      padding: .35rem 0;
+    }
+    .story-list li::before {
+      content: '✓';
+      color: var(--green);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ── TESTIMONIAL ──────────────────────────────────── */
+    .testimonial {
+      background: var(--dark);
+      color: #f0ebe0;
+      padding: 6rem 0;
+    }
+    .testi-card {
+      max-width: 48rem;
+      margin: 0 auto;
+      text-align: center;
+    }
+    .testi-quote {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(1.5rem, 2.4vw, 2.1rem);
+      font-weight: 500;
+      line-height: 1.35;
+      letter-spacing: -.01em;
+      color: #f0ebe0;
+      margin-bottom: 2rem;
+    }
+    .testi-quote::before { content: '“'; color: var(--gold); font-size: 1.2em; margin-right: .1em; line-height: 0; }
+    .testi-quote::after  { content: '”'; color: var(--gold); font-size: 1.2em; margin-left: .1em; line-height: 0; }
+    .testi-author {
+      display: inline-flex; align-items: center; gap: .9rem;
+    }
+    .testi-avatar {
+      width: 44px; height: 44px;
+      border-radius: 50%;
+      background: var(--gold);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700;
+      font-size: .85rem;
+    }
+    .testi-name { font-weight: 600; font-size: .9rem; color: #fff; }
+    .testi-role { font-size: .78rem; color: rgba(240,235,224,.6); }
+
+    /* ── CTA ──────────────────────────────────────────── */
+    .cta-band {
+      padding: 6rem 0;
+      text-align: center;
+    }
+    .cta-band h2 {
+      font-family: 'Fraunces', serif;
+      font-size: clamp(2rem, 3.6vw, 3rem);
+      font-weight: 600;
+      letter-spacing: -.015em;
+      line-height: 1.1;
+      max-width: 32rem;
+      margin: 0 auto 1.2rem;
+      color: var(--ink);
+    }
+    .cta-band h2 em { font-style: italic; color: var(--gold); font-weight: 500; }
+    .cta-band p {
+      max-width: 30rem;
+      margin: 0 auto 2rem;
+      color: var(--ink-soft);
+      font-size: 1rem;
+    }
+    .cta-buttons { display: inline-flex; gap: .8rem; flex-wrap: wrap; justify-content: center; }
+
+    /* ── FOOTER ───────────────────────────────────────── */
+    .foot {
+      background: var(--dark);
+      color: rgba(240,235,224,.7);
+      padding: 4rem 0 2rem;
+    }
+    .foot-grid {
+      display: grid;
+      grid-template-columns: 1.6fr 1fr 1fr 1fr;
+      gap: 3rem;
+      margin-bottom: 3rem;
+    }
+    .foot-brand-name {
+      font-family: 'Fraunces', serif;
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: .8rem;
+    }
+    .foot-brand-blurb {
+      font-size: .85rem;
+      color: rgba(240,235,224,.55);
+      max-width: 22rem;
+      line-height: 1.6;
+    }
+    .foot-col h4 {
+      font-size: .7rem; letter-spacing: .14em; text-transform: uppercase;
+      color: rgba(240,235,224,.5);
+      font-weight: 600;
+      margin-bottom: 1rem;
+    }
+    .foot-col ul { list-style: none; }
+    .foot-col li { margin-bottom: .55rem; }
+    .foot-col a {
+      font-size: .85rem; color: rgba(240,235,224,.8);
+      transition: color .15s;
+    }
+    .foot-col a:hover { color: var(--gold); }
+    .foot-bot {
+      border-top: 1px solid rgba(240,235,224,.12);
+      padding-top: 1.5rem;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: .75rem; color: rgba(240,235,224,.5);
+      flex-wrap: wrap; gap: 1rem;
+    }
+
+    /* ── RESPONSIVE ───────────────────────────────────── */
+    @media (max-width: 960px) {
+      .hero-grid, .story-row, .feature-grid, .stats-grid, .foot-grid {
+        grid-template-columns: 1fr;
+        gap: 2.5rem;
+      }
+      .story-row.reverse { direction: ltr; }
+      .story-row.reverse .story-img { order: -1; }
+      .nav-links { display: none; }
+      .proof-row { grid-template-columns: repeat(2, 1fr); gap: 1.4rem; }
+      .hero { padding: 3rem 0 4rem; }
+      .stats, .features, .story, .testimonial, .cta-band { padding: 4rem 0; }
+      .foot { padding: 3rem 0 1.5rem; }
+    }
+    @media (max-width: 540px) {
+      .nav-cta .btn-primary { display: none; }
+      .hero h1 { font-size: 2.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── NAV ─────────────────────────────────────────── -->
+<header class="nav" id="nav">
+  <div class="wrap nav-inner">
+    <a href="#top" class="nav-brand" aria-label="Dragon Stock home">
+      <span class="nav-brand-name"><img src="/static/logo.png" class="brand-logo" alt=""> Dragon Stock</span>
+      <span class="nav-brand-sub">Inventory Intelligence</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="#features">Product</a>
+      <a href="#story">Why us</a>
+      <a href="#voices">Customers</a>
+      <a href="#start">Pricing</a>
+    </nav>
+    <div class="nav-cta">
+      {% if current_user %}
+        <a href="/" class="nav-signin">Open app →</a>
+      {% else %}
+        <a href="/login" class="nav-signin">Sign in</a>
+        <a href="/signup" class="btn btn-primary">Get started</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ── HERO ──────────────────────────────────────── -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-text">
+      <span class="hero-eyebrow">For modern hospitality</span>
+      <h1>The operating system <em>kitchens</em> have been waiting for.</h1>
+      <p class="hero-sub">
+        Dragon Stock forecasts demand, automates ordering and surfaces the margin
+        leaks hiding in your inventory — so chefs can cook, owners can grow, and
+        nothing ends up in the bin.
+      </p>
+      <div class="hero-cta">
+        {% if current_user %}
+          <a href="/" class="btn btn-primary">Open dashboard →</a>
+          <a href="#features" class="btn btn-ghost">See what's new</a>
+        {% else %}
+          <a href="/signup" class="btn btn-primary">Create Your Account →</a>
+          <a href="/login" class="btn btn-ghost">Sign in</a>
+        {% endif %}
+      </div>
+      <div class="hero-trust">
+        <span class="hero-trust-stars">★★★★★</span>
+        <span>Trusted by independent restaurants and multi-site operators across the UK.</span>
+      </div>
+    </div>
+    <div class="hero-image-wrap">
+      <img src="/static/landing/hero.jpg" alt="Restaurant operator preparing fresh produce">
+      <div class="hero-image-card">
+        <div class="hic-num">−32%</div>
+        <div class="hic-text">
+          <strong>Less food waste</strong>
+          Average reduction in the first 90 days
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── SOCIAL PROOF (placeholder names) ───────────── -->
+<section class="proof">
+  <div class="wrap">
+    <div class="proof-label">Used by hospitality teams of every shape</div>
+    <div class="proof-row">
+      <div class="proof-name">Cardiff Meat-co</div>
+      <div class="proof-name">Dragon Takeaway</div>
+      <div class="proof-name">Heart Coffee-co</div>
+      <div class="proof-name">Lezzet Turkish Restaurant</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── STATS ─────────────────────────────────────── -->
+<section class="stats">
+  <div class="wrap stats-grid">
+    <div class="stat">
+      <div class="stat-num"><em>92%</em></div>
+      <div class="stat-label">Forecast accuracy on our XGBoost demand model, validated on real test sets.</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num">−32%</div>
+      <div class="stat-label">Food waste reduction within the first three months of using Dragon Stock.</div>
+    </div>
+    <div class="stat">
+      <div class="stat-num"><em>4hrs</em></div>
+      <div class="stat-label">Saved each week per site on stock counts, ordering and back-office admin.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── FEATURES ──────────────────────────────────── -->
+<section class="features" id="features">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="section-eyebrow">Product</div>
+      <h2>Everything your kitchen needs, in <em>one place</em>.</h2>
+      <p>From ML-driven demand forecasts to live profit tracking, Dragon Stock replaces the spreadsheets, sticky notes and gut-feel guesses that quietly eat your margins.</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature">
+        <div class="feature-icon">📈</div>
+        <h3>Demand Forecasting</h3>
+        <p>Per-dish predictions for the week ahead, broken down by service. Weather, day-of-week and seasonality all baked in.</p>
+        <a href="#story" class="feature-link">How it works →</a>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">📦</div>
+        <h3>Smart Inventory</h3>
+        <p>Real-time stock levels, automated low-stock alerts and a clean audit log of every movement — from delivery to bin.</p>
+        <a href="#story" class="feature-link">Explore inventory →</a>
+      </div>
+      <div class="feature">
+        <div class="feature-icon">💰</div>
+        <h3>Profit &amp; Loss Insight</h3>
+        <p>See exactly which dishes carry the kitchen and which quietly drain it. Revenue by category, waste cost, contribution margin.</p>
+        <a href="#story" class="feature-link">Track profit →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── STORY BLOCKS ──────────────────────────────── -->
+<section class="story" id="story">
+  <div class="wrap">
+
+    <div class="story-row">
+      <div class="story-text">
+        <div class="story-eyebrow">Forecasting</div>
+        <h3>Know what tomorrow's service looks like — today.</h3>
+        <p>Our XGBoost-powered model learns from your historical sales, calendar effects and weather signals to predict demand with the accuracy you'd expect from a data team you don't have to hire.</p>
+        <ul class="story-list">
+          <li>Weekly forecasts at the dish and ingredient level</li>
+          <li>Confidence intervals you can actually act on</li>
+          <li>Surge alerts when something unusual is brewing</li>
+        </ul>
+        <a href="/signup" class="btn btn-gold">Try the forecast →</a>
+      </div>
+      <div class="story-img">
+        <img src="/static/landing/market.jpg" alt="Aerial view of a fresh produce market">
+      </div>
+    </div>
+
+    <div class="story-row reverse">
+      <div class="story-text">
+        <div class="story-eyebrow">Inventory</div>
+        <h3>From delivery to plate, with zero spreadsheets.</h3>
+        <p>Track every kilo of chicken, every spring roll wrapper and every drop of sauce in one live ledger. Dragon Stock writes the audit trail so your team can focus on the pass.</p>
+        <ul class="story-list">
+          <li>Mobile-first stock counts that don't slow service</li>
+          <li>Auto-generated reorder suggestions for the week ahead</li>
+          <li>Waste logging that links straight to your P&amp;L</li>
+        </ul>
+        <a href="/signup" class="btn btn-gold">See inventory in action →</a>
+      </div>
+      <div class="story-img">
+        <img src="/static/landing/shop.jpg" alt="Shop owner carrying fresh tomatoes">
+      </div>
+    </div>
+
+    <div class="story-row">
+      <div class="story-text">
+        <div class="story-eyebrow">Profit &amp; Loss</div>
+        <h3>The numbers behind every plate that leaves your pass.</h3>
+        <p>Stop discovering at month-end that your bestseller is barely breaking even. Dragon Stock breaks revenue down by category, exposes waste cost, and shows you contribution margin per dish in real time.</p>
+        <ul class="story-list">
+          <li>Live revenue by category and dish</li>
+          <li>Waste cost surfaced as it happens</li>
+          <li>Scenario simulator for menu and pricing changes</li>
+        </ul>
+        <a href="/signup" class="btn btn-gold">Run a scenario →</a>
+      </div>
+      <div class="story-img">
+        <img src="/static/landing/counter.jpg" alt="Cash transaction at a busy food counter">
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── TESTIMONIAL ──────────────────────────────── -->
+<section class="testimonial" id="voices">
+  <div class="wrap testi-card">
+    <p class="testi-quote">
+      We cut waste by nearly a third in our first quarter on Dragon Stock — and for the first time, I actually trust the numbers I'm reading on a Monday morning.
+    </p>
+    <div class="testi-author">
+      <div class="testi-avatar">RM</div>
+      <div style="text-align:left">
+        <div class="testi-name">Rhian Morgan</div>
+        <div class="testi-role">Owner, Cardiff Meat-co</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── CTA ──────────────────────────────────────── -->
+<section class="cta-band" id="start">
+  <div class="wrap">
+    <h2>Run your kitchen on <em>insight</em>, not instinct.</h2>
+    <p>Set up takes ten minutes. Your first forecast lands the same day.</p>
+    <div class="cta-buttons">
+      {% if current_user %}
+        <a href="/" class="btn btn-primary">Open the dashboard →</a>
+      {% else %}
+        <a href="/signup" class="btn btn-primary">Create Your Account →</a>
+        <a href="/login" class="btn btn-ghost">I already have an account</a>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<!-- ── FOOTER ──────────────────────────────────── -->
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div>
+        <div class="foot-brand-name"><img src="/static/logo.png" class="brand-logo brand-logo--invert" alt=""> Dragon Stock</div>
+        <p class="foot-brand-blurb">AI-powered inventory intelligence built for the people who actually run kitchens. Made in Cardiff.</p>
+      </div>
+      <div class="foot-col">
+        <h4>Product</h4>
+        <ul>
+          <li><a href="#features">Forecasting</a></li>
+          <li><a href="#features">Inventory</a></li>
+          <li><a href="#features">Profit &amp; Loss</a></li>
+          <li><a href="/forecast-info">How it works</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Company</h4>
+        <ul>
+          <li><a href="#story">Our story</a></li>
+          <li><a href="#voices">Customers</a></li>
+          <li><a href="/signup">Get started</a></li>
+          <li><a href="/login">Sign in</a></li>
+        </ul>
+      </div>
+      <div class="foot-col">
+        <h4>Legal</h4>
+        <ul>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/terms">Terms</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="foot-bot">
+      <span>© 2026 Dragon Stock. Cardiff University, Group 18.</span>
+      <span>Built with Flask, FastAPI and XGBoost.</span>
+    </div>
+  </div>
+</footer>
+
+</main>
+
+<script>
+  /* Subtle nav border on scroll */
+  var nav = document.getElementById('nav');
+  function onScroll() {
+    if (window.scrollY > 8) nav.classList.add('scrolled');
+    else nav.classList.remove('scrolled');
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+</script>
+
+</body>
+</html>

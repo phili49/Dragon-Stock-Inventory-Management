@@ -1,0 +1,329 @@
+{% extends 'navbar.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>7-Day Forecast — Dragon Stock</title>
+  {% block css %}
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f1eb;--surface:#fff;--surface2:#f9f6f1;
+      --border:#e4ddd3;--border2:#cec6bb;
+      --gold:#b8811a;--gold-dim:#c9973a;--gold-bg:#fdf3df;
+      --red:#c0392b;--red-bg:#fdf0ee;
+      --green:#1e8a4c;--green-bg:#edf7f1;
+      --blue:#1a6fab;--blue-bg:#edf4fb;
+      --text:#1c1814;--muted:#7a6f62;
+      --head:'GFS Didot',serif;--mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:0.8rem;line-height:1.6}
+
+    .pg{padding:2rem 2.8rem 5rem;max-width:1000px;margin:0 auto}
+
+    /* ── Back nav ── */
+    .back-nav{display:flex;align-items:center;gap:.6rem;margin-bottom:1.6rem;animation:up .3s ease both}
+    .back-btn{display:inline-flex;align-items:center;gap:.4rem;padding:.38rem .85rem;border-radius:7px;font-family:var(--mono);font-size:.72rem;color:var(--muted);border:1px solid var(--border);background:var(--surface);text-decoration:none;transition:border-color .15s,color .15s,background .15s}
+    .back-btn:hover{border-color:var(--border2);color:var(--text);background:var(--surface2)}
+    .bc{display:flex;align-items:center;gap:.45rem;font-size:.72rem;color:var(--muted)}
+    .bc-sep{opacity:.4}
+    .bc-link{color:var(--muted);text-decoration:none}
+    .bc-link:hover{color:var(--text)}
+    .bc-current{color:var(--text);font-weight:500}
+
+    /* ── Header ── */
+    .pg-head{margin-bottom:1.8rem;padding-bottom:1.1rem;border-bottom:1.5px solid var(--border);animation:up .35s ease both}
+    .page-title{font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--text);line-height:1}
+    .page-sub{font-size:.65rem;color:var(--muted);margin-top:.3rem;letter-spacing:.04em}
+
+    /* ── KPI strip ── */
+    .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:.85rem;margin-bottom:1.6rem}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.2rem .9rem;position:relative;overflow:hidden;animation:up .4s ease both}
+    .kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;background:var(--kpi-c,var(--gold))}
+    .kpi-label{font-size:.6rem;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);margin-bottom:.45rem}
+    .kpi-val{font-family:var(--head);font-size:1.6rem;font-weight:700;line-height:1;color:var(--kpi-c,var(--text));margin-bottom:.3rem}
+    .kpi-note{font-size:.65rem;color:var(--muted)}
+
+    /* ── Panel ── */
+    .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.4rem 1.5rem;animation:up .4s .05s ease both;margin-bottom:1rem}
+    .ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.2rem}
+    .pt{font-family:var(--head);font-size:.92rem;font-weight:700;color:var(--text)}
+    .pt-sub{font-size:.63rem;color:var(--muted);margin-top:.1rem}
+
+    /* ── Full week table ── */
+    .week-table{width:100%;border-collapse:collapse}
+    .week-table thead th{font-size:.7rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding-bottom:.75rem;text-align:left;border-bottom:1.5px solid var(--border)}
+    .week-table thead th:not(:first-child){text-align:right}
+    .week-table tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+    .week-table tbody tr:last-child{border-bottom:none}
+    .week-table tbody tr:hover{background:var(--surface2)}
+    .week-table td{padding:.85rem .5rem;vertical-align:middle;font-size:.82rem}
+    .week-table td:not(:first-child){text-align:right}
+
+    .week-date{font-size:.92rem;font-weight:500;color:var(--text)}
+    .day-label{font-size:.65rem;color:var(--muted);margin-top:.1rem}
+
+    .conf-wrap{display:flex;align-items:center;gap:.55rem;justify-content:flex-end}
+    .conf-track{width:80px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+    .conf-fill{height:100%;border-radius:3px}
+    .conf-fill.hi{background:var(--green)}
+    .conf-fill.md{background:var(--gold)}
+    .conf-fill.lo{background:var(--red)}
+    .conf-num{font-size:.82rem;color:var(--muted);white-space:nowrap;min-width:38px;text-align:right}
+
+    .surge-count-pill{display:inline-block;padding:.18rem .6rem;border-radius:4px;font-size:.68rem;font-weight:500}
+    .surge-count-pill.has{background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,129,26,.3)}
+    .surge-count-pill.none{background:var(--surface2);color:var(--muted);border:1px solid var(--border)}
+
+    /* highlight today (first row) */
+    .row-today td{background:var(--blue-bg) !important}
+    .row-today:hover td{background:#daeaf7 !important}
+    .today-badge{display:inline-block;background:var(--blue-bg);color:var(--blue);border:1px solid rgba(26,111,171,.25);border-radius:4px;font-size:.58rem;padding:.08rem .4rem;margin-left:.5rem;vertical-align:middle}
+
+    /* bar chart */
+    .bar-panel{padding:1.4rem 1.5rem;animation:up .4s .1s ease both}
+    .bar-chart-wrap{position:relative;height:220px;width:100%}
+    .bar-chart-wrap canvas{position:absolute;inset:0}
+
+    @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:700px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+  </style>
+  {% endblock css %}
+</head>
+{% block content %}
+<div class="pg">
+
+  <!-- ── Back navigation ── -->
+  <div class="back-nav">
+    <a href="/demand" class="back-btn">← Back</a>
+    <div class="bc">
+      <a href="/demand" class="bc-link">Demand Forecast</a>
+      <span class="bc-sep">›</span>
+      <span class="bc-current">7-Day Forecast</span>
+    </div>
+  </div>
+
+  <!-- ── Page header ── -->
+  <div class="pg-head">
+    <div class="page-title">7-Day Forecast Summary</div>
+    <div class="page-sub">Full breakdown · predicted daily totals, confidence scores &amp; surge alerts</div>
+  </div>
+
+  <!-- ── KPI strip ── -->
+  <div class="kpi-row">
+    <div class="kpi" style="--kpi-c:var(--text)">
+      <div class="kpi-label">Total Predicted Units</div>
+      <div class="kpi-val">{{ week_forecast | sum(attribute='total_qty') | int }}</div>
+      <div class="kpi-note">across all 7 days</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--gold)">
+      <div class="kpi-label">Peak Day</div>
+      <div class="kpi-val">{{ (week_forecast | max(attribute='total_qty')).total_qty | int }}</div>
+      <div class="kpi-note">{{ (week_forecast | max(attribute='total_qty')).date }}</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--green)">
+      <div class="kpi-label">Avg Daily Units</div>
+      <div class="kpi-val">{{ (week_forecast | sum(attribute='total_qty') / week_forecast|length) | round | int }}</div>
+      <div class="kpi-note">predicted per day</div>
+    </div>
+    <div class="kpi" style="--kpi-c:var(--red)">
+      <div class="kpi-label">Total Surges</div>
+      <div class="kpi-val">{{ week_forecast | sum(attribute='surge_count') | int }}</div>
+      <div class="kpi-note">across the week</div>
+    </div>
+  </div>
+
+  <!-- ── Full week table ── -->
+  <div class="panel">
+    <div class="ph">
+      <div>
+        <div class="pt">Daily Breakdown</div>
+        <div class="pt-sub">All 7 forecast days · sorted chronologically</div>
+      </div>
+    </div>
+    {% if week_forecast %}
+    <table class="week-table">
+      <thead>
+        <tr>
+          <th>Day</th>
+          <th>Total Units</th>
+          <th>Avg Confidence</th>
+          <th>Surge Alerts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in week_forecast %}
+        <tr class="{{ 'row-today' if w.date == today_label else '' }}"
+            data-date="{{ w.date }}" style="cursor:pointer">
+          <td>
+            <div class="week-date">
+              {{ w.date }}
+              {% if w.date == today_label %}<span class="today-badge">Today</span>{% endif %}
+            </div>
+          </td>
+          <td><strong style="font-family:var(--head);font-size:1rem">{{ w.total_qty | int }}</strong></td>
+          <td>
+            <div class="conf-wrap">
+              {% set wc = (w.avg_confidence * 100) | round | int %}
+              <div class="conf-track">
+                <div class="conf-fill {% if wc >= 85 %}hi{% elif wc >= 70 %}md{% else %}lo{% endif %}"
+                     style="width:{{ wc }}%"></div>
+              </div>
+              <span class="conf-num">{{ wc }}%</span>
+            </div>
+          </td>
+          <td>
+            <span class="surge-count-pill {% if w.surge_count > 0 %}has{% else %}none{% endif %}">
+              {{ w.surge_count }} surge{{ 's' if w.surge_count != 1 else '' }}
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div style="text-align:center;padding:2rem;color:var(--muted);font-size:.8rem">No forecast data available.</div>
+    {% endif %}
+  </div>
+
+  <!-- ── Bar chart panel ── -->
+  <div class="panel bar-panel">
+    <div class="ph">
+      <div>
+        <div class="pt">Weekly Volume Chart</div>
+        <div class="pt-sub">Predicted total portions per day</div>
+      </div>
+    </div>
+    <div class="bar-chart-wrap">
+      <canvas id="weekBarChart"></canvas>
+    </div>
+  </div>
+
+  <!------Individual Day Modal for XGBoost week breakdown-->
+  <div id="dayModal" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(28,24,20,.5);backdrop-filter:blur(2px);align-items:center;justify-content:center">
+    <div style="background:var(--surface);border:1px solid var(--border2);border-radius:12px;width:min(560px,94vw);max-height:80vh;display:flex;flex-direction:column;box-shadow:0 12px 40px rgba(0,0,0,.2);animation:up .25s ease both">    <div style="display:flex;align-items:center;justify-content:space-between;padding:1.1rem 1.4rem .9rem;border-bottom:1px solid var(--border)">
+      <div>
+        <div id="modalTitle" style="font-family:var(--head);font-size:1rem;font-weight:700"></div>
+        <div style="font-size:.63rem;color:var(--muted);margin-top:.15rem">Predicted demand per dish</div>
+      </div>
+      <button onclick="document.getElementById('dayModal').style.display='none'" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--muted);padding:.25rem .4rem;border-radius:4px">✕</button>
+    </div>
+    <div id="modalBody" style="overflow-y:auto;padding:1.1rem 1.4rem;display:flex;flex-direction:column;gap:.45rem"></div>
+  </div>
+</div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+  var fc = {{ fc_json | safe }};
+  var wf = fc.week_forecast || [];
+  if (!wf.length) return;
+
+  var labels  = wf.map(function(w) { return w.date; });
+  var totals  = wf.map(function(w) { return w.total_qty; });
+  var surges  = wf.map(function(w) { return w.surge_count; });
+  var colors  = totals.map(function(v, i) {
+    return surges[i] > 0 ? 'rgba(184,129,26,.75)' : 'rgba(26,111,171,.65)';
+  });
+  var borders = totals.map(function(v, i) {
+    return surges[i] > 0 ? '#b8811a' : '#1a6fab';
+  });
+
+  new Chart(document.getElementById('weekBarChart'), {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [
+        {
+          label: 'Predicted Units',
+          data: totals,
+          backgroundColor: colors,
+          borderColor: borders,
+          borderWidth: 1.5,
+          borderRadius: 5,
+        },
+        {
+          type: 'line',
+          label: 'Trend',
+          data: totals,
+          borderColor: '#1c1814',
+          borderWidth: 1.5,
+          pointRadius: 4,
+          pointBackgroundColor: '#1c1814',
+          fill: false,
+          tension: 0.35,
+        }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, devicePixelRatio: 1,
+      plugins: {
+        legend: { display: true, position: 'top', labels: { font: { size: 11, family: "'GFS Didot', monospace" }, color: '#7a6f62', boxWidth: 14, padding: 14 } },
+        tooltip: { callbacks: { label: function(ctx) { return ctx.dataset.label + ': ' + Math.round(ctx.parsed.y) + ' portions'; } } }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#7a6f62' } },
+        y: { grid: { color: '#e4ddd3' }, ticks: { font: { size: 10 }, color: '#7a6f62' }, beginAtZero: true,
+             title: { display: true, text: 'Portions', font: { size: 10 }, color: '#7a6f62' } }
+      }
+    }
+  });
+})();
+
+(function () {
+  var byDate = ({{ fc_json | safe }}.predictions_by_date || {});
+
+  document.querySelectorAll('.week-table tbody tr').forEach(function(row) {
+    row.addEventListener('click', function() {
+      var date = row.dataset.date;
+
+      console.log("Clicked Date:", JSON.stringify(date));
+      console.log('Available keys:', Object.keys(byDate));
+      console.log('Lookup result:', byDate[date]);
+
+      var dishes = byDate[date] || [];
+      document.getElementById('modalTitle').textContent = date;
+      var body = document.getElementById('modalBody');
+      body.innerHTML = '';
+      if (!dishes.length) {
+        body.innerHTML = '<div style="text-align:center;color:var(--muted);padding:1.5rem">No dish data for this day.</div>';
+
+      } else {
+        var maxUnits = dishes[0].predicted_units || 1;
+        dishes.forEach(function(d) {
+          var pct = Math.round((d.predicted_units / maxUnits) * 100);
+          var surgeHtml = d.surge_flag 
+            ? '<span style="background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,129,26,.3);border-radius:3px;font-size:.62rem;padding:.1rem .4rem;margin-left:.5rem">SURGE</span>'
+            : '';
+          body.innerHTML += 
+            '<div style="background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:.7rem .9rem">' +
+              '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.35rem">' +
+                '<span style="font-family:var(--head);font-size:.88rem;font-weight:600">' + d.dish_name + surgeHtml + '</span>' +
+                '<span style="font-family:var(--head);font-size:.95rem;color:var(--gold);font-weight:700">' + d.predicted_units + ' portions</span>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:.6rem">' +
+                '<div style="flex:1;height:5px;background:var(--border);border-radius:3px;overflow:hidden">' +
+                  '<div style="height:100%;width:' + pct + '%;background:var(--gold);border-radius:3px"></div>' +
+                '</div>' +
+                '<span style="font-size:.72rem;color:var(--muted);white-space:nowrap">' + d.confidence + '% conf.</span>' +
+              '</div>' +
+            '</div>';
+        });
+      }
+      var modal = document.getElementById('dayModal');
+      modal.style.display = 'flex';
+    });
+  });
+
+  document.getElementById('dayModal').addEventListener('click', function(e) {
+    if (e.target === this) this.style.display = 'none';
+  });
+})();
+
+</script>
+{% endblock content %}
+</html>

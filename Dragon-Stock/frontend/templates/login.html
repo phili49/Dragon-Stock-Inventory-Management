@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign In — Dragon Stock</title>
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f1eb; --surface:#fff; --surface2:#f9f6f1;
+      --border:#e4ddd3; --border2:#cec6bb;
+      --gold:#b8811a; --gold-bg:#fdf3df;
+      --red:#c0392b; --red-bg:#fdf0ee;
+      --green:#1e8a4c; --green-bg:#edf7f1;
+      --text:#1c1814; --muted:#7a6f62;
+      --head:'GFS Didot',serif; --mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:0.95rem;line-height:1.6}
+
+    .auth-wrap {
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:2rem 1rem;
+    }
+
+    .auth-card {
+      background:var(--surface);
+      border:1.5px solid var(--border);
+      border-radius:16px;
+      padding:3.4rem 3.4rem 3rem;
+      width:100%;
+      max-width:520px;
+      box-shadow:0 4px 40px rgba(0,0,0,.08);
+      animation:up .35s ease both;
+    }
+
+    .auth-brand {
+      text-align:center;
+      margin-bottom:2.4rem;
+    }
+    .auth-logo {
+      font-family:var(--head);
+      font-size:2.1rem;
+      font-weight:700;
+      color:var(--text);
+      line-height:1;
+    }
+    .brand-logo {
+      height:1.05em; width:1.05em;
+      vertical-align:-.18em;
+      display:inline-block; object-fit:contain;
+    }
+    .auth-sub {
+      font-size:.68rem;
+      text-transform:uppercase;
+      letter-spacing:.14em;
+      color:var(--muted);
+      margin-top:.35rem;
+    }
+
+    .auth-title {
+      font-family:var(--head);
+      font-size:1.3rem;
+      font-weight:700;
+      color:var(--text);
+      margin-bottom:.35rem;
+    }
+    .auth-desc {
+      font-size:.82rem;
+      color:var(--muted);
+      margin-bottom:2rem;
+    }
+
+    .field {
+      margin-bottom:1.3rem;
+    }
+    .field label {
+      display:block;
+      font-size:.72rem;
+      text-transform:uppercase;
+      letter-spacing:.1em;
+      color:var(--muted);
+      margin-bottom:.45rem;
+    }
+    .field input {
+      width:100%;
+      padding:.75rem 1rem;
+      background:var(--surface2);
+      border:1px solid var(--border);
+      border-radius:9px;
+      font-family:var(--mono);
+      font-size:.9rem;
+      color:var(--text);
+      outline:none;
+      transition:border-color .15s,box-shadow .15s;
+    }
+    .field input:focus {
+      border-color:var(--gold);
+      box-shadow:0 0 0 3px rgba(184,129,26,.1);
+    }
+    .field input::placeholder { color:var(--muted); }
+
+    .field-row {
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      margin-bottom:.4rem;
+    }
+    .field-row label { margin-bottom:0; }
+    .field-link {
+      font-size:.72rem;
+      color:var(--gold);
+      text-decoration:none;
+      transition:color .15s;
+    }
+    .field-link:hover { color:var(--gold-dim,#c9973a); text-decoration:underline; }
+
+    .btn-primary {
+      width:100%;
+      padding:.85rem 1rem;
+      background:var(--gold);
+      color:#fff;
+      border:none;
+      border-radius:9px;
+      font-family:var(--mono);
+      font-size:.92rem;
+      font-weight:500;
+      cursor:pointer;
+      transition:background .15s,transform .1s;
+      margin-top:.5rem;
+    }
+    .btn-primary:hover { background:#a0711a; }
+    .btn-primary:active { transform:scale(.99); }
+
+    .auth-footer {
+      text-align:center;
+      margin-top:1.6rem;
+      font-size:.8rem;
+      color:var(--muted);
+    }
+    .auth-footer a {
+      color:var(--gold);
+      text-decoration:none;
+    }
+    .auth-footer a:hover { text-decoration:underline; }
+
+    .flash-msg {
+      padding:.6rem .9rem;
+      border-radius:7px;
+      font-size:.72rem;
+      margin-bottom:1.2rem;
+    }
+    .flash-msg.error {
+      background:var(--red-bg);
+      border:1px solid rgba(192,57,43,.25);
+      color:var(--red);
+    }
+    .flash-msg.success {
+      background:var(--green-bg);
+      border:1px solid rgba(30,138,76,.25);
+      color:var(--green);
+    }
+
+    .divider {
+      display:flex;
+      align-items:center;
+      gap:.8rem;
+      margin:1.5rem 0;
+      color:var(--muted);
+      font-size:.65rem;
+    }
+    .divider::before,.divider::after {
+      content:'';
+      flex:1;
+      height:1px;
+      background:var(--border);
+    }
+
+    .trust-row {
+      display:flex;
+      justify-content:center;
+      gap:1.4rem;
+      margin-top:1.6rem;
+      padding-top:1.4rem;
+      border-top:1px solid var(--border);
+    }
+    .trust-item {
+      display:flex;
+      align-items:center;
+      gap:.4rem;
+      font-size:.72rem;
+      color:var(--muted);
+    }
+
+    @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+  .h-captcha{margin:.8rem 0 .4rem}
+  </style>
+  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+
+    <div class="auth-brand">
+      <div class="auth-logo"><img src="/static/logo.png" class="brand-logo" alt=""> Dragon Stock</div>
+      <div class="auth-sub">Inventory Intelligence</div>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="flash-msg {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="auth-title">Welcome back</div>
+    <div class="auth-desc">Sign in to your business account to continue.</div>
+
+    <form method="POST" action="/login">
+      <div class="field">
+        <label>Business Email</label>
+        <input type="email" name="email" placeholder="you@yourbusiness.com" required autofocus>
+      </div>
+      <div class="field">
+        <div class="field-row">
+          <label>Password</label>
+          <a href="#" class="field-link">Forgot password?</a>
+        </div>
+        <input type="password" name="password" placeholder="••••••••" required>
+      </div>
+      <div class="h-captcha" data-sitekey="593ea6a8-9140-43ce-bb3c-5e8cc3568982"></div>
+      <button type="submit" class="btn-primary">Sign In →</button>
+    </form>
+
+    <div class="auth-footer">
+      Don't have an account? <a href="/signup">Create one</a>
+    </div>
+
+    <div class="trust-row">
+      <div class="trust-item">🔒 Encrypted</div>
+      <div class="trust-item">📦 Inventory AI</div>
+      <div class="trust-item">📈 Live Forecasts</div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

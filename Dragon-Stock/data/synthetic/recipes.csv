@@ -1,0 +1,40 @@
+dish_id,dish_name,ingredient_id,ingredient_name,quantity_per_portion,unit
+1,Sweet & Sour Chicken,1,Chicken Breast,0.15,kg
+1,Sweet & Sour Chicken,12,Sweet & Sour Sauce,0.08,L
+1,Sweet & Sour Chicken,11,Soy Sauce,0.02,L
+1,Sweet & Sour Chicken,16,Vegetable Oil,0.02,L
+1,Sweet & Sour Chicken,17,Plain Flour,0.03,kg
+2,Chicken Chow Mein,1,Chicken Breast,0.12,kg
+2,Chicken Chow Mein,5,Egg Noodles,0.12,kg
+2,Chicken Chow Mein,7,Mixed Veg,0.08,kg
+2,Chicken Chow Mein,8,Beansprouts,0.05,kg
+2,Chicken Chow Mein,11,Soy Sauce,0.02,L
+2,Chicken Chow Mein,16,Vegetable Oil,0.015,L
+3,Egg Fried Rice,6,Rice,0.15,kg
+3,Egg Fried Rice,9,Eggs,1.0,units
+3,Egg Fried Rice,11,Soy Sauce,0.015,L
+3,Egg Fried Rice,16,Vegetable Oil,0.015,L
+4,Chicken Curry,1,Chicken Breast,0.15,kg
+4,Chicken Curry,7,Mixed Veg,0.06,kg
+4,Chicken Curry,14,Curry Sauce,0.1,L
+4,Chicken Curry,11,Soy Sauce,0.01,L
+4,Chicken Curry,16,Vegetable Oil,0.015,L
+5,Crispy Shredded Beef,2,Beef Strips,0.18,kg
+5,Crispy Shredded Beef,11,Soy Sauce,0.02,L
+5,Crispy Shredded Beef,16,Vegetable Oil,0.02,L
+5,Crispy Shredded Beef,17,Plain Flour,0.03,kg
+6,Kung Po Chicken,1,Chicken Breast,0.15,kg
+6,Kung Po Chicken,7,Mixed Veg,0.06,kg
+6,Kung Po Chicken,15,Peanuts,0.02,kg
+6,Kung Po Chicken,11,Soy Sauce,0.02,L
+6,Kung Po Chicken,16,Vegetable Oil,0.015,L
+7,Spring Rolls,3,Pork Mince,0.06,kg
+7,Spring Rolls,10,Spring Roll Wrappers,10.0,units
+7,Spring Rolls,7,Mixed Veg,0.08,kg
+7,Spring Rolls,8,Beansprouts,0.03,kg
+7,Spring Rolls,11,Soy Sauce,0.01,L
+7,Spring Rolls,16,Vegetable Oil,0.02,L
+8,BBQ Spare Ribs,4,Pork Ribs,0.4,kg
+8,BBQ Spare Ribs,13,BBQ Sauce,0.06,L
+8,BBQ Spare Ribs,11,Soy Sauce,0.03,L
+8,BBQ Spare Ribs,16,Vegetable Oil,0.015,L

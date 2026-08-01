@@ -1,0 +1,386 @@
+{% extends 'navbar.html' %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Profit & Loss — Dragon Stock</title>
+
+  {% block css %}
+  <!-- Google Fonts: Fraunces for headings, JetBrains Mono for data/body text -->
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;1,9..144,400&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── Design tokens ──────────────────────────────────────────────────────
+       Centralised colour palette and font variables. Changing a value here
+       updates the entire page consistently.                                  */
+    :root {
+      --bg:#f5f1eb;--surface:#fff;--surface2:#f9f6f1;
+      --border:#e4ddd3;--border2:#cec6bb;
+      --gold:#b8811a;--gold-dim:#c9973a;--gold-bg:#fdf3df;
+      --red:#c0392b;--red-bg:#fdf0ee;
+      --green:#1e8a4c;--green-bg:#edf7f1;
+      --blue:#1a6fab;--blue-bg:#edf4fb;
+      --text:#1c1814;--muted:#7a6f62;
+      --head:'Fraunces',serif;--mono:'JetBrains Mono',monospace;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    body{background:var(--bg);color:var(--text);font-family:var(--mono);font-size:13px;line-height:1.6}
+
+    /* Main page wrapper — constrains width and adds breathing room */
+    .pl{padding:2rem 2.2rem 5rem;max-width:1400px;margin:0 auto}
+
+    /* ── Page header ── */
+    .pl-head{margin-bottom:1.4rem;padding-bottom:1.1rem;border-bottom:1.5px solid var(--border);animation:up .3s ease both}
+    .page-title{font-family:var(--head);font-size:1.6rem;font-weight:700;color:var(--text)}
+    .page-sub{font-size:.65rem;color:var(--muted);margin-top:.3rem}
+
+    /* ── Date range filter bar ──────────────────────────────────────────────
+       Preset buttons (7d/30d/3m/6m/1y/All) navigate via ?days=N so the
+       server computes dates in Python — avoids JS timezone issues.
+       The custom From/To picker submits ?start=&end= directly.              */
+    .range-bar{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:.9rem 1.1rem;margin-bottom:1.4rem;animation:up .35s ease both}
+    .preset-group{display:flex;gap:.35rem}
+    .preset-btn{padding:.3rem .7rem;border-radius:6px;font-family:var(--mono);font-size:.7rem;color:var(--muted);border:1px solid var(--border);background:transparent;cursor:pointer;transition:all .12s}
+    .preset-btn:hover{border-color:var(--border2);color:var(--text)}
+    /* Active preset highlighted in gold */
+    .preset-btn.active{background:var(--gold-bg);border-color:rgba(184,129,26,.45);color:var(--gold);font-weight:500}
+    .range-sep{color:var(--border2);font-size:.8rem}
+    .range-inputs{display:flex;align-items:center;gap:.5rem;margin-left:auto}
+    .range-label{font-size:.65rem;color:var(--muted);white-space:nowrap}
+    .range-input{padding:.28rem .55rem;border:1px solid var(--border);border-radius:6px;font-family:var(--mono);font-size:.7rem;color:var(--text);background:var(--surface2);cursor:pointer}
+    .range-input:focus{outline:none;border-color:var(--gold)}
+    .apply-btn{padding:.3rem .85rem;border-radius:6px;font-family:var(--mono);font-size:.7rem;color:#fff;background:var(--gold);border:none;cursor:pointer;transition:background .12s}
+    .apply-btn:hover{background:var(--gold-dim)}
+
+    /* ── KPI summary cards ──────────────────────────────────────────────────
+       Each card has a coloured top bar set via --kpi-c CSS variable.
+       Values are aggregated from profit_summary for the selected date range. */
+    .kpi-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.4rem;animation:up .38s ease both}
+    .kpi{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1rem 1.1rem;position:relative;overflow:hidden}
+    .kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2.5px;background:var(--kpi-c,var(--gold))}
+    .kpi div{font-size:.68rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:.3rem}
+    .kpi h2{font-family:var(--head);font-size:1.4rem;font-weight:700;margin-top:.2rem;color:var(--kpi-c,var(--text))}
+
+    /* ── Content panels ── */
+    .panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.4rem;margin-bottom:1rem;animation:up .4s ease both}
+    .pt{font-family:var(--head);font-size:.9rem;font-weight:700;margin-bottom:.8rem}
+    .pt-sub{font-size:.68rem;color:var(--muted);margin-bottom:.8rem;margin-top:-.4rem}
+
+    /* ── Shared table styles ── */
+    table{width:100%;border-collapse:collapse}
+    th{font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);border-bottom:1.5px solid var(--border);padding-bottom:.6rem;text-align:left}
+    td{padding:.6rem .3rem;border-bottom:1px solid var(--border);font-size:.84rem}
+    tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:var(--surface2)}
+    canvas{margin-top:.8rem}
+
+    /* ── Two-column grid for the bottom row (dish table + donut chart) ── */
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+    @media(max-width:900px){.grid-2{grid-template-columns:1fr}}
+
+    /* ── Dish sales table ───────────────────────────────────────────────────
+       Shows full-year 2025 dish performance from dish_sales table.
+       Gross profit % is rendered as a small inline progress bar.           */
+    .dish-table{width:100%;border-collapse:collapse;margin-top:.5rem}
+    .dish-table thead th{font-size:.68rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);padding-bottom:.6rem;text-align:left;border-bottom:1.5px solid var(--border)}
+    .dish-table tbody tr{border-bottom:1px solid var(--border);transition:background .12s}
+    .dish-table tbody tr:last-child{border-bottom:none}
+    .dish-table tbody tr:hover{background:var(--surface2)}
+    .dish-table td{padding:.55rem .4rem;font-size:.82rem;vertical-align:middle}
+    /* Category badge pill */
+    .dish-cat{display:inline-block;padding:.1rem .4rem;border-radius:3px;font-size:.67rem;background:var(--gold-bg);color:var(--gold);border:1px solid rgba(184,129,26,.25)}
+    /* Inline profit margin bar */
+    .profit-bar-track{flex:1;height:5px;background:var(--surface2);border-radius:3px;overflow:hidden;border:1px solid var(--border);min-width:40px}
+    .profit-bar-fill{height:100%;border-radius:3px;background:var(--green)}
+    .bar-cell{display:flex;align-items:center;gap:.5rem}
+
+    /* ── Entrance animation ── */
+    @keyframes up{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+    @media(max-width:720px){.pl{padding:1.2rem 1rem 4rem}.range-inputs{margin-left:0}}
+  </style>
+  {% endblock %}
+</head>
+
+<body>
+{% block content %}
+
+{# Inject server-side P&L data as a JS constant so all charts/tables
+   can read it without extra AJAX calls. Data shape mirrors get_pl_data(). #}
+<script>
+  const PL = {{ pl_json | safe }};
+</script>
+
+<div class="pl">
+
+  <!-- ── Page header ─────────────────────────────────────────────────────── -->
+  <div class="pl-head">
+    <div class="page-title">Profit &amp; Loss</div>
+    <!-- Subtitle shows the currently active date window for KPIs/charts -->
+    <div class="page-sub">KPIs &amp; charts: {{ current_start }} → {{ current_end }} · Dish sales: full year 2025</div>
+  </div>
+
+  <!-- ── Date range filter ────────────────────────────────────────────────
+       Preset buttons redirect to /profits_losses?days=N (server computes
+       start date). Custom From/To picker submits start= and end= params.   -->
+  <form method="GET" action="/profits_losses" class="range-bar" id="rangeForm">
+    <div class="preset-group">
+      <button type="button" class="preset-btn" data-days="7">7d</button>
+      <button type="button" class="preset-btn" data-days="30">30d</button>
+      <button type="button" class="preset-btn" data-days="90">3m</button>
+      <button type="button" class="preset-btn" data-days="180">6m</button>
+      <button type="button" class="preset-btn" data-days="365">1y</button>
+      <button type="button" class="preset-btn" data-days="all">All</button>
+    </div>
+    <span class="range-sep">|</span>
+    <!-- Custom date range inputs — submit via Apply button -->
+    <div class="range-inputs">
+      <span class="range-label">From</span>
+      <input type="date" name="start" class="range-input" id="startInput"
+             value="{{ current_start }}" min="{{ min_date }}" max="{{ max_date }}"
+             aria-label="Start date">
+      <span class="range-label">to</span>
+      <input type="date" name="end" class="range-input" id="endInput"
+             value="{{ current_end }}" min="{{ min_date }}" max="{{ max_date }}"
+             aria-label="End date">
+      <button type="submit" class="apply-btn">Apply</button>
+    </div>
+  </form>
+
+  <!-- ── KPI summary cards ────────────────────────────────────────────────
+       All values aggregated from profit_summary for the selected date range.
+       Profit margin = net_profit / revenue × 100.                           -->
+  <div class="kpi-row">
+    <!-- Total revenue across all dishes for the period -->
+    <div class="kpi" style="--kpi-c:var(--blue)">
+      <div>Total Revenue</div>
+      <h2>£{{ period_revenue }}</h2>
+    </div>
+    <!-- Net profit = revenue minus COGS and waste -->
+    <div class="kpi" style="--kpi-c:var(--green)">
+      <div>Net Profit</div>
+      <h2>£{{ period_profit }}</h2>
+    </div>
+    <!-- Waste cost = spoiled/discarded stock valued at unit cost -->
+    <div class="kpi" style="--kpi-c:var(--red)">
+      <div>Waste Cost</div>
+      <h2>£{{ period_waste }}</h2>
+    </div>
+    <!-- Profit margin as a percentage of revenue -->
+    <div class="kpi" style="--kpi-c:var(--gold)">
+      <div>Profit Margin</div>
+      <h2>{{ profit_margin }}%</h2>
+    </div>
+    <!-- Average daily net profit across the selected period -->
+    <div class="kpi">
+      <div>Avg Daily Profit</div>
+      <h2>£{{ avg_daily_profit }}</h2>
+    </div>
+  </div>
+
+  <!-- ── Daily performance chart ──────────────────────────────────────────
+       Line chart (Chart.js) showing revenue, profit and waste per day.
+       Data comes from PL.daily, populated by get_pl_data() -> profit_summary. -->
+  <div class="panel">
+    <div class="pt">Daily Performance</div>
+    <canvas id="plChart" height="100"></canvas>
+  </div>
+
+  <!-- ── Period breakdown table ───────────────────────────────────────────
+       Switches between weekly (≤90 days) and monthly (>90 days) grouping
+       depending on the selected range. Label set by Flask: breakdown_label. -->
+  <div class="panel">
+    <div class="pt">{{ breakdown_label }} Breakdown</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th>Revenue</th>
+          <th>COGS</th>       <!-- Cost of Goods Sold -->
+          <th>Waste</th>
+          <th>Net Profit</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for w in weekly_breakdown %}
+        <tr>
+          <td>{{ w.week }}</td>
+          <td>£{{ w.revenue }}</td>
+          <td>£{{ w.cogs }}</td>
+          <td style="color:var(--red)">£{{ w.waste }}</td>
+          <td style="color:var(--green);font-weight:500">£{{ w.net_profit }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- ── Bottom row: dish sales table + revenue donut ─────────────────── -->
+  <div class="grid-2">
+
+    <!-- Dish sales table ─────────────────────────────────────────────────
+         Sourced from dish_sales WHERE split='test' (full 2025 data).
+         Independent of the date filter — always shows the full year view.
+         Gross profit % bar is scaled relative to the highest-margin dish.  -->
+    <div class="panel" style="margin-bottom:0">
+      <div class="pt">Dishes Sold &amp; Revenue</div>
+      <div class="pt-sub">Full year 2025 · independent of date filter above</div>
+      <table class="dish-table">
+        <thead>
+          <tr>
+            <th>Dish</th>
+            <th>Category</th>
+            <th style="text-align:right">Units</th>
+            <th style="text-align:right">Revenue</th>
+            <th style="text-align:right">Gross Profit %</th>
+          </tr>
+        </thead>
+        <!-- Rows injected by buildDishTable() below -->
+        <tbody id="dishTableBody"></tbody>
+      </table>
+    </div>
+
+    <!-- Revenue by category donut ────────────────────────────────────────
+         Sourced from dish_sales for the selected date range.
+         Rendered with Chart.js doughnut — each slice is a dish category.   -->
+    <div class="panel" style="margin-bottom:0">
+      <div class="pt">Revenue by Category</div>
+      <div class="pt-sub">{{ current_start }} → {{ current_end }}</div>
+      <canvas id="catCanvas" height="200" style="margin-top:.5rem"></canvas>
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ── Dish table builder ────────────────────────────────────────────────────
+     Reads PL.top_dishes (injected by Flask) and builds table rows client-side.
+     The gross profit % bar width is relative to the highest-revenue dish.    -->
+<script>
+(function buildDishTable(){
+  const body = document.getElementById('dishTableBody');
+  if (!body || !PL.top_dishes || !PL.top_dishes.length) return;
+
+  // Use highest revenue dish as the 100% baseline for bar widths
+  const maxRev = Math.max(...PL.top_dishes.map(d => d.total_revenue));
+
+  PL.top_dishes.forEach(d => {
+    const pct    = Math.round((d.total_revenue / maxRev) * 100);
+    const margin = d.total_revenue > 0 ? Math.round(d.total_profit / d.total_revenue * 100) : 0;
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:500;color:var(--text)">${d.dish_name}</td>
+      <td><span class="dish-cat">${d.dish_category}</span></td>
+      <td style="text-align:right;color:var(--muted)">${Number(d.total_sold).toLocaleString()}</td>
+      <td style="text-align:right;color:var(--text)">£${Number(d.total_revenue).toLocaleString('en-GB',{maximumFractionDigits:0})}</td>
+      <td>
+        <div class="bar-cell" style="justify-content:flex-end">
+          <span style="font-size:.78rem;color:var(--green);min-width:32px;text-align:right">${margin}%</span>
+          <div class="profit-bar-track"><div class="profit-bar-fill" style="width:${pct}%"></div></div>
+        </div>
+      </td>`;
+    body.appendChild(tr);
+  });
+})();
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+
+/* ── Preset button wiring ───────────────────────────────────────────────────
+   Clicking a preset navigates to /profits_losses?days=N. Flask calculates
+   the start date server-side (avoids JS timezone bugs with new Date()).
+   The active_preset value is injected by Flask to highlight the right button. */
+(function(){
+  var activePreset = '{{ active_preset }}';
+
+  document.querySelectorAll('.preset-btn').forEach(function(btn){
+    var days = btn.getAttribute('data-days');
+
+    // Highlight whichever preset matches the current server-rendered range
+    if (days === activePreset) btn.classList.add('active');
+
+    btn.addEventListener('click', function(){
+      window.location.href = '/profits_losses?days=' + days;
+    });
+  });
+})();
+
+/* ── Daily P&L line chart ───────────────────────────────────────────────────
+   Three datasets from PL.daily (revenue, profit, waste) per day.
+   Data populated by get_pl_data() querying profit_summary for the date range. */
+new Chart(document.getElementById('plChart'), {
+  type: 'line',
+  data: {
+    labels: PL.daily.map(d => d.date),
+    datasets: [
+      {
+        label: 'Revenue',
+        data: PL.daily.map(d => d.revenue),
+        borderColor: '#1a6fab', backgroundColor: 'rgba(26,111,171,.08)',
+        borderWidth: 2, pointRadius: 2, tension: .3, fill: true
+      },
+      {
+        label: 'Profit',
+        data: PL.daily.map(d => d.profit),
+        borderColor: '#1e8a4c', backgroundColor: 'rgba(30,138,76,.06)',
+        borderWidth: 2, pointRadius: 2, tension: .3, fill: true
+      },
+      {
+        label: 'Waste',
+        data: PL.daily.map(d => d.waste),
+        borderColor: '#c0392b', backgroundColor: 'rgba(192,57,43,.05)',
+        borderWidth: 1.5, pointRadius: 2, tension: .3, fill: true
+      }
+    ]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { labels: { font: { family: "'JetBrains Mono'" }, boxWidth: 12 } } },
+    scales: {
+      x: { ticks: { font: { family: "'JetBrains Mono'", size: 10 }, maxTicksLimit: 10 } },
+      y: { ticks: { font: { family: "'JetBrains Mono'", size: 10 }, callback: v => '£'+v } }
+    }
+  }
+});
+
+/* ── Revenue by category donut chart ───────────────────────────────────────
+   Sourced from PL.revenue_by_cat (dish_sales grouped by dish_category).
+   Covers the selected date range. Tooltip shows revenue in £ format.        */
+(function(){
+  const cats = PL.revenue_by_cat || [];
+  if (!cats.length) return;
+
+  new Chart(document.getElementById('catCanvas'), {
+    type: 'doughnut',
+    data: {
+      labels: cats.map(c => c.category),
+      datasets: [{
+        data: cats.map(c => c.revenue),
+        backgroundColor: ['#b8811a','#1e8a4c','#1a6fab','#c0392b','#7a6f62'],
+        borderColor: '#fff',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: {
+        legend: {
+          position: 'bottom',
+          labels: { font: { family: "'JetBrains Mono'", size: 10 }, padding: 12, boxWidth: 12 }
+        },
+        tooltip: {
+          callbacks: {
+            // Format tooltip values as £ with no decimal places
+            label: ctx => ` £${Number(ctx.parsed).toLocaleString('en-GB',{maximumFractionDigits:0})}`
+          }
+        }
+      }
+    }
+  });
+})();
+</script>
+
+{% endblock %}
+</body>
+</html>

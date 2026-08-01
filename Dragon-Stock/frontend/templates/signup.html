@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Create Account — Dragon Stock</title>
+  <link href="https://fonts.googleapis.com/css2?family=GFS+Didot&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:#f5f1eb; --surface:#fff; --surface2:#f9f6f1;
+      --border:#e4ddd3; --border2:#cec6bb;
+      --gold:#b8811a; --gold-bg:#fdf3df;
+      --red:#c0392b; --red-bg:#fdf0ee;
+      --green:#1e8a4c; --green-bg:#edf7f1;
+      --text:#1c1814; --muted:#7a6f62;
+      --head:'GFS Didot',serif; --mono:'GFS Didot',serif;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--mono);font-size:0.8rem;line-height:1.6}
+
+    .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem 1rem}
+
+    .auth-card{
+      background:var(--surface);border:1.5px solid var(--border);border-radius:14px;
+      padding:2.8rem 2.8rem 2.4rem;width:100%;max-width:440px;
+      box-shadow:0 4px 32px rgba(0,0,0,.06);animation:up .35s ease both;
+    }
+
+    .auth-brand{text-align:center;margin-bottom:2rem}
+    .auth-logo{font-family:var(--head);font-size:1.7rem;font-weight:700;color:var(--text);line-height:1}
+    .brand-logo{height:1.05em;width:1.05em;vertical-align:-.18em;display:inline-block;object-fit:contain}
+    .auth-sub{font-size:.58rem;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);margin-top:.3rem}
+
+    .auth-title{font-family:var(--head);font-size:1.05rem;font-weight:700;color:var(--text);margin-bottom:.3rem}
+    .auth-desc{font-size:.7rem;color:var(--muted);margin-bottom:1.8rem}
+
+    .field-grid{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+
+    .field{margin-bottom:1rem}
+    .field label{display:block;font-size:.65rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:.4rem}
+    .field input,.field select{
+      width:100%;padding:.6rem .85rem;background:var(--surface2);
+      border:1px solid var(--border);border-radius:8px;
+      font-family:var(--mono);font-size:.8rem;color:var(--text);
+      outline:none;transition:border-color .15s,box-shadow .15s;
+    }
+    .field input:focus,.field select:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(184,129,26,.1)}
+    .field input::placeholder{color:var(--muted)}
+
+    .password-hint{font-size:.62rem;color:var(--muted);margin-top:.35rem}
+
+    .pw-strength{margin-top:.5rem}
+    .pw-bars{display:flex;gap:4px;margin-bottom:.3rem}
+    .pw-bar{flex:1;height:4px;border-radius:2px;background:var(--border);transition:background .2s}
+    .pw-label{font-size:.62rem;font-weight:500;transition:color .2s;color:var(--muted)}
+
+    .pw-s0 .pw-bar{background:var(--border)}
+    .pw-s1 .pw-bar:nth-child(1){background:var(--red)}
+    .pw-s2 .pw-bar:nth-child(-n+2){background:#d97706}
+    .pw-s3 .pw-bar:nth-child(-n+3){background:#2563eb}
+    .pw-s4 .pw-bar{background:var(--green)}
+
+    .pw-s1 .pw-label{color:var(--red)}
+    .pw-s2 .pw-label{color:#d97706}
+    .pw-s3 .pw-label{color:#2563eb}
+    .pw-s4 .pw-label{color:var(--green)}
+
+    .btn-primary{
+      width:100%;padding:.7rem 1rem;background:var(--gold);color:#fff;
+      border:none;border-radius:8px;font-family:var(--mono);font-size:.8rem;
+      font-weight:500;cursor:pointer;transition:background .15s,transform .1s;margin-top:.5rem;
+    }
+    .btn-primary:hover{background:#a0711a}
+    .btn-primary:active{transform:scale(.99)}
+
+    .terms{font-size:.65rem;color:var(--muted);text-align:center;margin-top:.9rem;line-height:1.5}
+    .terms a{color:var(--gold);text-decoration:none}
+    .terms a:hover{text-decoration:underline}
+
+    .auth-footer{text-align:center;margin-top:1.4rem;font-size:.7rem;color:var(--muted)}
+    .auth-footer a{color:var(--gold);text-decoration:none}
+    .auth-footer a:hover{text-decoration:underline}
+
+    .flash-msg{padding:.6rem .9rem;border-radius:7px;font-size:.72rem;margin-bottom:1.2rem}
+    .flash-msg.error{background:var(--red-bg);border:1px solid rgba(192,57,43,.25);color:var(--red)}
+    .flash-msg.success{background:var(--green-bg);border:1px solid rgba(30,138,76,.25);color:var(--green)}
+
+    .section-label{
+      font-size:.58rem;text-transform:uppercase;letter-spacing:.13em;
+      color:var(--muted);margin:1.4rem 0 .9rem;
+      padding-bottom:.5rem;border-bottom:1px solid var(--border);
+    }
+
+    @keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+    .h-captcha{margin:.8rem 0 .4rem}
+
+    /* ── Modal ── */
+    .modal-overlay{display:none;position:fixed;inset:0;background:rgba(28,24,20,.5);backdrop-filter:blur(3px);z-index:200;align-items:center;justify-content:center;padding:1rem}
+    .modal-overlay.open{display:flex}
+    .modal-box{background:var(--surface);border:1.5px solid var(--border);border-radius:14px;width:100%;max-width:660px;max-height:88vh;display:flex;flex-direction:column;box-shadow:0 12px 48px rgba(0,0,0,.18);animation:up .25s ease both}
+    .modal-head{display:flex;align-items:center;justify-content:space-between;padding:1.2rem 1.6rem;border-bottom:1px solid var(--border);flex-shrink:0}
+    .modal-title{font-family:var(--head);font-size:1.1rem;font-weight:700;color:var(--text)}
+    .modal-meta{font-size:.62rem;color:var(--muted);margin-top:.15rem}
+    .modal-close{background:none;border:1px solid var(--border);border-radius:6px;padding:.28rem .65rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);cursor:pointer;transition:border-color .15s,color .15s;line-height:1}
+    .modal-close:hover{border-color:var(--border2);color:var(--text)}
+    .modal-body{overflow-y:auto;padding:1.5rem 1.6rem 1.8rem;flex:1}
+    .modal-body::-webkit-scrollbar{width:5px}
+    .modal-body::-webkit-scrollbar-track{background:transparent}
+    .modal-body::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+    .modal-body h2{font-family:var(--head);font-size:.95rem;font-weight:700;color:var(--text);margin:1.5rem 0 .5rem;padding-bottom:.35rem;border-bottom:1px solid var(--border)}
+    .modal-body h2:first-child{margin-top:0}
+    .modal-body p{font-size:.78rem;color:var(--text);margin-bottom:.65rem;line-height:1.65}
+    .modal-body ul,.modal-body ol{padding-left:1.3rem;margin-bottom:.65rem}
+    .modal-body li{font-size:.78rem;color:var(--text);margin-bottom:.3rem;line-height:1.55}
+    .modal-body strong{font-weight:600}
+    .modal-body a{color:var(--gold)}
+    .modal-body table{width:100%;border-collapse:collapse;margin-bottom:.8rem;font-size:.75rem}
+    .modal-body table th{text-align:left;font-size:.62rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:.45rem .6rem;border-bottom:1.5px solid var(--border)}
+    .modal-body table td{padding:.55rem .6rem;border-bottom:1px solid var(--border);vertical-align:top}
+    .modal-body table tr:last-child td{border-bottom:none}
+    .modal-intro{background:var(--gold-bg);border:1px solid rgba(184,129,26,.22);border-left:3px solid var(--gold);border-radius:7px;padding:.85rem 1rem;margin-bottom:1.2rem;font-size:.78rem;line-height:1.6}
+    .modal-intro.blue{background:#edf4fb;border-color:rgba(26,111,171,.18);border-left-color:#1a6fab}
+    .rights-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin-bottom:.8rem}
+    .right-card{background:var(--surface2);border:1px solid var(--border);border-radius:7px;padding:.65rem .8rem}
+    .right-name{font-family:var(--head);font-size:.78rem;font-weight:700;color:var(--text);margin-bottom:.2rem}
+    .right-desc{font-size:.7rem;color:var(--muted);line-height:1.45}
+    @media(max-width:480px){.rights-grid{grid-template-columns:1fr}}
+    .modal-footer{padding:.9rem 1.6rem;border-top:1px solid var(--border);flex-shrink:0;display:flex;justify-content:flex-end}
+    .btn-accept{background:var(--gold);color:#fff;border:none;border-radius:8px;padding:.55rem 1.3rem;font-family:var(--mono);font-size:.78rem;font-weight:500;cursor:pointer;transition:background .15s}
+    .btn-accept:hover{background:#a0711a}
+  </style>
+  <script src="https://js.hcaptcha.com/1/api.js" async defer></script>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+
+    <div class="auth-brand">
+      <div class="auth-logo"><img src="/static/logo.png" class="brand-logo" alt=""> Dragon Stock</div>
+      <div class="auth-sub">Inventory Intelligence</div>
+    </div>
+
+    {% with msgs = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in msgs %}
+        <div class="flash-msg {{ cat }}">{{ msg }}</div>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="auth-title">Create your account</div>
+    <div class="auth-desc">Set up Dragon Stock for your business in under a minute.</div>
+
+    <form method="POST" action="/signup">
+
+      <div class="section-label">Business Details</div>
+      <div class="field">
+        <label>Business Name</label>
+        <input type="text" name="business_name" placeholder="e.g. Dragon Takeaway Ltd" required>
+      </div>
+      <div class="field-grid">
+        <div class="field">
+          <label>Industry</label>
+          <select name="industry">
+            <option value="restaurant">Restaurant</option>
+            <option value="takeaway" selected>Takeaway</option>
+            <option value="cafe">Café / Coffee Shop</option>
+            <option value="retail">Retail</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Team Size</label>
+          <select name="team_size">
+            <option value="1">Just me</option>
+            <option value="2-5" selected>2 – 5</option>
+            <option value="6-20">6 – 20</option>
+            <option value="20+">20+</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="section-label">Account Owner</div>
+      <div class="field-grid">
+        <div class="field">
+          <label>First Name</label>
+          <input type="text" name="first_name" placeholder="First" required>
+        </div>
+        <div class="field">
+          <label>Last Name</label>
+          <input type="text" name="last_name" placeholder="Last" required>
+        </div>
+      </div>
+      <div class="field">
+        <label>Work Email</label>
+        <input type="email" name="email" placeholder="you@yourbusiness.com" required>
+      </div>
+      <div class="field">
+        <label>Password <span style="font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted)">(8 to 20 characters)</span></label>
+        <input type="password" name="password" id="pwInput" placeholder="Min. 8 characters" required minlength="8" maxlength="20">
+        <div class="pw-strength pw-s0" id="pwStrength">
+          <div class="pw-bars">
+            <div class="pw-bar"></div>
+            <div class="pw-bar"></div>
+            <div class="pw-bar"></div>
+            <div class="pw-bar"></div>
+          </div>
+          <div class="pw-label" id="pwLabel">Enter a password</div>
+        </div>
+      </div>
+
+      <div class="h-captcha" data-sitekey="593ea6a8-9140-43ce-bb3c-5e8cc3568982"></div>
+      <button type="submit" class="btn-primary">Create Account →</button>
+
+      <div class="terms" style="display:flex;align-items:flex-start;gap:.55rem;text-align:left;margin-top:.9rem">
+        <input type="checkbox" id="agreeTerms" name="agree_terms" required
+               style="margin-top:.18rem;accent-color:var(--gold);flex-shrink:0;cursor:pointer">
+        <label for="agreeTerms" style="font-size:.65rem;color:var(--muted);cursor:pointer;line-height:1.55">
+          I have read and agree to the
+          <a href="#" onclick="openModal('terms');return false">Terms of Service</a>
+          and
+          <a href="#" onclick="openModal('privacy');return false">Privacy Policy</a>.
+        </label>
+      </div>
+    </form>
+
+    <div class="auth-footer">
+      Already have an account? <a href="/login">Sign in</a>
+    </div>
+
+  </div>
+</div>
+<script>
+  const pwInput    = document.getElementById('pwInput');
+  const pwStrength = document.getElementById('pwStrength');
+  const pwLabel    = document.getElementById('pwLabel');
+
+  const RULES = [
+    { re: /.{8,20}/, msg: '8–20 characters' },
+    { re: /[A-Z]/,   msg: 'one uppercase letter' },
+    { re: /[a-z]/,   msg: 'one lowercase letter' },
+    { re: /[0-9]/,   msg: 'one number' },
+    { re: /[?,.\-!]/, msg: 'one symbol (? , . ! -)' },
+  ];
+
+  function checkRules(pw) {
+    return RULES.filter(r => !r.re.test(pw));
+  }
+
+  function score(pw) {
+    if (!pw) return 0;
+    const missing = checkRules(pw).length;
+    if (missing === 0) return 4;
+    if (missing === 1) return 3;
+    if (missing <= 3) return 2;
+    return 1;
+  }
+
+  pwInput.addEventListener('input', () => {
+    const pw = pwInput.value;
+    if (!pw) { pwStrength.className = 'pw-strength pw-s0'; pwLabel.textContent = 'Enter a password'; return; }
+    const missing = checkRules(pw);
+    const s = score(pw);
+    pwStrength.className = `pw-strength pw-s${s}`;
+    pwLabel.textContent = missing.length === 0 ? 'Strong password ✓' : 'Needs: ' + missing.map(r => r.msg).join(', ');
+  });
+
+  document.querySelector('form').addEventListener('submit', function(e) {
+    const missing = checkRules(pwInput.value);
+    if (missing.length > 0) {
+      e.preventDefault();
+      pwStrength.className = 'pw-strength pw-s1';
+      pwLabel.textContent = 'Missing: ' + missing.map(r => r.msg).join(', ');
+      pwInput.focus();
+    }
+  });
+
+  function openModal(which) {
+    document.getElementById('modal-' + which).classList.add('open');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeModal(which) {
+    document.getElementById('modal-' + which).classList.remove('open');
+    document.body.style.overflow = '';
+  }
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+      ['terms','privacy'].forEach(closeModal);
+    }
+  });
+</script>
+
+<!-- ── Terms of Service Modal ── -->
+<div class="modal-overlay" id="modal-terms" onclick="if(event.target===this)closeModal('terms')">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Terms of Service</div>
+        <div class="modal-meta">Effective 19 April 2026 · Dragon Stock · Wales, United Kingdom</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('terms')">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-intro">Please read these Terms carefully. By ticking the checkbox and creating an account you confirm you have read, understood, and agree to be bound by them.</div>
+
+      <h2>1 · About Dragon Stock</h2>
+      <p>Dragon Stock is an AI-powered inventory and demand-forecasting tool for small food businesses. It uses machine learning (XGBoost) to predict portion demand and the Newsvendor model to suggest optimal stock orders. Forecasts are probabilistic estimates — final purchasing decisions remain entirely your own. Nothing in this platform constitutes financial, commercial, or business advice.</p>
+
+      <h2>2 · Eligibility &amp; Account Registration</h2>
+      <ul>
+        <li>You must be at least <strong>18 years old</strong> and authorised to act on behalf of your business.</li>
+        <li>You must provide accurate information during registration, including a valid business email address.</li>
+        <li>You are responsible for keeping your password confidential and must notify us of any unauthorised access.</li>
+        <li>One account per business. Duplicate accounts are not permitted.</li>
+      </ul>
+
+      <h2>3 · Acceptable Use</h2>
+      <p>You must not: enter false or fraudulent data; attempt to reverse-engineer the ML models; use bots or automated scripts; interfere with system security; or share your account credentials with third parties.</p>
+
+      <h2>4 · AI Forecasting Disclaimer</h2>
+      <p>Demand forecasts are <strong>indicative only</strong> and carry inherent uncertainty expressed via a confidence score. Dragon Stock accepts no liability for losses arising from reliance on AI-generated forecasts or order recommendations.</p>
+
+      <h2>5 · Your Data</h2>
+      <p>Your business data is stored locally and never sold or shared with third parties. See our <a href="#" onclick="closeModal('terms');openModal('privacy');return false">Privacy Policy</a> for full details.</p>
+
+      <h2>6 · Intellectual Property</h2>
+      <p>Dragon Stock's name, logo, and ML pipeline are the intellectual property of the Dragon Stock development team. You retain full ownership of all business data you input.</p>
+
+      <h2>7 · Limitation of Liability</h2>
+      <p>To the fullest extent permitted by law, Dragon Stock and its developers shall not be liable for any indirect, incidental, or consequential damages arising from use of the platform or reliance on its forecasts.</p>
+
+      <h2>8 · Account Termination</h2>
+      <p>You may delete your account at any time. We reserve the right to suspend accounts that violate these Terms. Upon termination, your personal data will be deleted per our Privacy Policy.</p>
+
+      <h2>9 · Governing Law</h2>
+      <p>These Terms are governed by the laws of <strong>England and Wales</strong>. Disputes are subject to the exclusive jurisdiction of the courts of England and Wales.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-accept" onclick="closeModal('terms')">I understand — Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Privacy Policy Modal ── -->
+<div class="modal-overlay" id="modal-privacy" onclick="if(event.target===this)closeModal('privacy')">
+  <div class="modal-box">
+    <div class="modal-head">
+      <div>
+        <div class="modal-title">Privacy Policy</div>
+        <div class="modal-meta">Effective 19 April 2026 · UK GDPR Compliant · Dragon Stock</div>
+      </div>
+      <button class="modal-close" onclick="closeModal('privacy')">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <div class="modal-intro blue">Dragon Stock is committed to protecting your privacy. We never sell your data. We never use it for advertising.</div>
+
+      <h2>What Data We Collect</h2>
+      <table>
+        <thead><tr><th>Data</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Business email</td><td>Account sign-in and identification</td></tr>
+          <tr><td>First &amp; last name</td><td>Identity verification and account security</td></tr>
+          <tr><td>Business name, industry, team size</td><td>Personalising your dashboard</td></tr>
+          <tr><td>Password (bcrypt hash)</td><td>Securing your account — never stored in plain text</td></tr>
+          <tr><td>Inventory &amp; sales data</td><td>Generating forecasts and order suggestions</td></tr>
+          <tr><td>Activity log (events, IP, timestamps)</td><td>Security audit trail — visible only to you</td></tr>
+        </tbody>
+      </table>
+
+      <h2>How We Store It</h2>
+      <p>All data is stored in a <strong>local SQLite database</strong>. There is no cloud sync, no external database host. Passwords are hashed with <strong>bcrypt</strong>. No payment data is ever collected.</p>
+
+      <h2>Third-Party Services</h2>
+      <ul>
+        <li><strong>hCaptcha</strong> — CAPTCHA verification on sign-in and sign-up. Your token is sent to hCaptcha's servers; their privacy policy applies to that interaction.</li>
+        <li><strong>Google Fonts</strong> — font files loaded from Google's CDN. No personal data from Dragon Stock is shared.</li>
+      </ul>
+      <p>No analytics, advertising networks, or tracking services are used.</p>
+
+      <h2>AI &amp; Machine Learning</h2>
+      <p>Forecasting models run entirely on the local backend. No data is sent to external AI APIs. Your personal identity data is never used for model training or inference.</p>
+
+      <h2>Your Rights (UK GDPR)</h2>
+      <div class="rights-grid">
+        <div class="right-card"><div class="right-name">Access</div><div class="right-desc">Request a copy of all data we hold about you.</div></div>
+        <div class="right-card"><div class="right-name">Rectification</div><div class="right-desc">Correct inaccurate data in Account → Settings.</div></div>
+        <div class="right-card"><div class="right-name">Erasure</div><div class="right-desc">Request deletion of your account and all data.</div></div>
+        <div class="right-card"><div class="right-name">Portability</div><div class="right-desc">Request your data in a machine-readable format.</div></div>
+      </div>
+      <p>We will respond to any rights request within <strong>30 days</strong>. You may also lodge a complaint with the <strong>ICO</strong> at ico.org.uk.</p>
+
+      <h2>Cookies</h2>
+      <p>One session cookie keeps you signed in. It is cryptographically signed, contains no payment data, and is deleted on sign-out. No third-party tracking cookies are set.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-accept" onclick="closeModal('privacy')">I understand — Close</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>
